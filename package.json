@@ -20,7 +20,7 @@
   "types": "./types/index.d.ts",
   "repository": {
     "type": "git",
-    "url": "git://github.com/joegoldbeck/mongoose-encryption.git"
+    "url": "git+https://github.com/joegoldbeck/mongoose-encryption.git"
   },
   "bugs": {
     "url": "https://github.com/joegoldbeck/mongoose-encryption/issues"
