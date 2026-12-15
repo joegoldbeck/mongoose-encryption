@@ -29,8 +29,8 @@ jobs:
       id-token: write # lets npm exchange a GitHub OIDC token for a short-lived publish token
     services:
       mongodb:
-        # Matches the Mongoose 6 pinned in package-lock.json.
-        image: mongo:6.0
+        # A server version supported by the Mongoose 9 pinned in package-lock.json.
+        image: mongo:8.0
         ports:
           - 27017:27017
         options: >-
