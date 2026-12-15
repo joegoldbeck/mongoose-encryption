@@ -140,7 +140,7 @@ describe 'document.save()', ->
       done()
 
   it 'saves encrypted fields', (done) ->
-    BasicEncryptedModel.find
+    nodeify BasicEncryptedModel.find(
       _id: @simpleTestDoc2._id
       _ct: $exists: true
       text: $exists: false
@@ -151,7 +151,7 @@ describe 'document.save()', ->
       arr: $exists: false
       mix: $exists: false
       buf: $exists: false
-    , (err, docs) ->
+    ), (err, docs) ->
       assert.equal err, null
       assert.lengthOf docs, 1
       done()
@@ -222,10 +222,10 @@ describe 'document.save() on encrypted document which contains nesting', ->
       done()
 
   it 'saves encrypted fields', (done) ->
-    @ModelWithNest.find
+    nodeify @ModelWithNest.find(
       _id: @nestTestDoc._id
       _ct: $exists: true
-    , (err, docs) ->
+    ), (err, docs) ->
       assert.equal err, null
       assert.lengthOf docs, 1
       assert.isObject docs[0].nest
@@ -274,10 +274,10 @@ describe 'document.save() on encrypted nested document', ->
       done()
 
   it 'saves encrypted fields', (done) ->
-    @ModelWithNest.find
+    nodeify @ModelWithNest.find(
       _id: @nestTestDoc._id
       'nest._ct': $exists: true
-    , (err, docs) ->
+    ), (err, docs) ->
       assert.equal err, null
       assert.lengthOf docs, 1
       assert.isObject docs[0].nest
@@ -387,7 +387,7 @@ describe 'EncryptedModel.create()', ->
     nodeify BasicEncryptedModel.create(@docContents), (err, doc) ->
       assert.equal err, null
       assert.ok doc._id
-      BasicEncryptedModel.find
+      nodeify BasicEncryptedModel.find(
         _id: doc._id
         _ct: $exists: true
         text: $exists: false
@@ -398,7 +398,7 @@ describe 'EncryptedModel.create()', ->
         arr: $exists: false
         mix: $exists: false
         buf: $exists: false
-      , (err, docs) ->
+      ), (err, docs) ->
         assert.lengthOf docs, 1
         done err
 
@@ -868,11 +868,11 @@ describe '"decryptPostSave" option', ->
   it 'saves encrypted fields correctly', (done) ->
     nodeify @doc.save(), (err) =>
       assert.equal err, null
-      @HighPerformanceModel.find
+      nodeify @HighPerformanceModel.find(
         _id: @doc._id
         _ct: $exists: true
         text: $exists: false
-      , (err, docs) ->
+      ), (err, docs) ->
         assert.equal err, null
         assert.lengthOf docs, 1
         assert.propertyVal docs[0], 'text', 'Unencrypted text'
@@ -930,11 +930,11 @@ describe 'Array EmbeddedDocument', ->
           assert.equal @parentDoc.children[0].text, undefined
 
         it 'should persist children as encrypted', (done) ->
-          @ParentModel.find
+          nodeify @ParentModel.find(
             _id: @parentDoc._id
             'children._ct': $exists: true
             'children.text': $exists: false
-          , (err, docs) ->
+          ), (err, docs) ->
             assert.equal err, null
             assert.lengthOf docs, 1
             assert.propertyVal docs[0].children[0], 'text', 'Child unencrypted text'
@@ -1015,11 +1015,11 @@ describe 'Array EmbeddedDocument', ->
           assert.equal @parentDoc.children[0].text, 'Child unencrypted text'
 
         it 'should persist children as encrypted', (done) ->
-          @ParentModel.find
+          nodeify @ParentModel.find(
             _id: @parentDoc._id
             'children._ct': $exists: true
             'children.text': $exists: false
-          , (err, docs) ->
+          ), (err, docs) ->
             assert.equal err, null
             assert.lengthOf docs, 1
             assert.propertyVal docs[0].children[0], 'text', 'Child unencrypted text'
@@ -1186,11 +1186,11 @@ describe 'Array EmbeddedDocument', ->
         assert.equal @parentDoc.children[0].text, 'Child unencrypted text'
 
       it 'should persist children as encrypted', (done) ->
-        @ParentModel.find
+        nodeify @ParentModel.find(
           _id: @parentDoc._id
           'children._ct': $exists: true
           'children.text': $exists: false
-        , (err, docs) ->
+        ), (err, docs) ->
           assert.equal err, null
           assert.lengthOf docs, 1
           assert.propertyVal docs[0].children[0], 'text', 'Child unencrypted text'
@@ -1255,12 +1255,12 @@ describe 'Array EmbeddedDocument', ->
         assert.equal @parentDoc.children[0].text, 'Child unencrypted text'
 
       it 'should persist the entire document as encrypted', (done) ->
-        @ParentModel.find
+        nodeify @ParentModel.find(
           _id: @parentDoc._id
           '_ct': $exists: true
           'children': $exists: false
           'children.text': $exists: false
-        , (err, docs) ->
+        ), (err, docs) ->
           assert.equal err, null
           assert.lengthOf docs, 1
           assert.propertyVal docs[0], 'text', 'Unencrypted text'
