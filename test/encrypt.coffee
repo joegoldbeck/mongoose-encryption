@@ -286,6 +286,96 @@ describe 'document.save() on encrypted nested document', ->
       done()
     return
 
+describe 'encrypted field inside a single nested subdocument (#132)', ->
+  before ->
+    @SettingsSchema = mongoose.Schema
+      apiKey: type: String
+      label: type: String
+
+    @AccountSchema = mongoose.Schema
+      name: type: String
+      settings: @SettingsSchema
+
+    @AccountSchema.plugin encrypt, encryptionKey: encryptionKey, signingKey: signingKey, collectionId: 'Account132', encryptedFields: ['settings.apiKey']
+
+    @AccountModel = mongoose.model 'Account132', @AccountSchema
+
+  beforeEach ->
+    @account = new @AccountModel
+      name: 'acme'
+      settings:
+        apiKey: 'secret key'
+        label: 'main'
+
+  afterEach (done) ->
+    nodeify @AccountModel.deleteMany({}), (err) ->
+      assert.equal err, null
+      done()
+
+  it 'encrypt() should keep the same subdocument instead of recasting it', (done) ->
+    settingsBefore = @account.settings
+    @account.encrypt (err) =>
+      assert.equal err, null
+      assert.strictEqual @account.settings, settingsBefore, 'settings subdocument was replaced'
+      assert.equal @account.settings.apiKey, undefined
+      assert.equal @account.settings.label, 'main'
+      done()
+
+  it 'decryptSync() should keep the same subdocument instead of recasting it', (done) ->
+    @account.encrypt (err) =>
+      assert.equal err, null
+      settingsBefore = @account.settings
+      @account.decryptSync()
+      assert.strictEqual @account.settings, settingsBefore, 'settings subdocument was replaced'
+      assert.equal @account.settings.apiKey, 'secret key'
+      assert.equal @account.settings.label, 'main'
+      done()
+
+  it 'should store the field encrypted and the rest of the subdocument as is', (done) ->
+    nodeify @account.save(), (err) =>
+      assert.equal err, null
+      assert.equal @account.settings.apiKey, 'secret key', 'decrypted after save'
+      nodeify @AccountModel.collection.findOne({_id: @account._id}), (err, raw) =>
+        assert.equal err, null
+        assert.ok raw._ct, 'should have ciphertext'
+        assert.ok raw._ac, 'should have authentication code'
+        assert.equal raw.settings.label, 'main'
+        assert.notProperty raw.settings, 'apiKey'
+        nodeify @AccountModel.findById(@account._id), (err, found) ->
+          assert.equal err, null
+          assert.equal found.settings.apiKey, 'secret key'
+          assert.equal found.settings.label, 'main'
+          done()
+
+  it 'should keep the field encrypted after the subdocument is updated', (done) ->
+    nodeify @account.save(), (err) =>
+      assert.equal err, null
+      nodeify @AccountModel.findById(@account._id), (err, found) =>
+        assert.equal err, null
+        found.settings.label = 'renamed'
+        found.settings.apiKey = 'new key'
+        nodeify found.save(), (err) =>
+          assert.equal err, null
+          nodeify @AccountModel.collection.findOne({_id: @account._id}), (err, raw) =>
+            assert.equal err, null
+            assert.equal raw.settings.label, 'renamed'
+            assert.notProperty raw.settings, 'apiKey'
+            nodeify @AccountModel.findById(@account._id), (err, again) ->
+              assert.equal err, null
+              assert.equal again.settings.apiKey, 'new key'
+              assert.equal again.settings.label, 'renamed'
+              done()
+
+  it 'should handle a document without the subdocument', (done) ->
+    account = new @AccountModel name: 'no settings'
+    nodeify account.save(), (err) =>
+      assert.equal err, null
+      nodeify @AccountModel.findById(account._id), (err, found) ->
+        assert.equal err, null
+        assert.equal found.name, 'no settings'
+        assert.notOk found.settings && found.settings.apiKey
+        done()
+
 describe 'document.save() when only certain fields are encrypted', ->
   before ->
     PartiallyEncryptedModelSchema = mongoose.Schema
