@@ -185,6 +185,22 @@ describe 'changing encryptedFields keeps existing data (#83, #77, #68)', ->
     again = await After.findById doc._id
     assert.deepEqual again.mix, { k1: 'one', k2: 'two' }
 
+  it 'an encrypted field inside a Mixed path is not stored as null, and survives being decrypted later', ->
+    mixedDef = { title: String, mix: mongoose.Schema.Types.Mixed }
+    Encrypted = makeModel collection, mixedDef, encryptedFields: ['mix.k2']
+    Decrypted = makeModel collection, mixedDef, encryptedFields: []
+    doc = await Encrypted.create title: 'T', mix: { k1: 'one', k2: 'two' }
+    found = await Encrypted.findById doc._id
+    found.title = 'T2'
+    await found.save()
+    raw = await rawFind Encrypted, doc._id
+    assert.deepEqual raw.mix, { k1: 'one' }
+    again = await Decrypted.findById doc._id
+    assert.deepEqual again.mix, { k1: 'one', k2: 'two' }
+    await again.save()
+    raw = await rawFind Decrypted, doc._id
+    assert.deepEqual raw.mix, { k1: 'one', k2: 'two' }
+
   it 'a subdocument encrypted whole after some of its fields were encrypted keeps every field', ->
     SubSchema = mongoose.Schema({ p: String, q: String }, { _id: false })
     subDef = { title: String, sub: SubSchema }
@@ -450,3 +466,29 @@ describe 'configuration warnings (#123, #118)', ->
       nest: { a: String, b: String }
     schema.plugin encrypt, Object.assign({}, keys, collectionId: 'w5', excludeFromEncryption: ['name', 'nest.a'])
     assert.isFalse @warn.called
+
+describe 'documented field list behaviour (#98, #115)', ->
+  collection = 'documented_98_115'
+  afterEach -> mongoose.connection.collection(collection).deleteMany({})
+
+  it 'encrypts discriminator fields named in encryptedFields on the base schema', ->
+    baseSchema = mongoose.Schema { name: String }, { discriminatorKey: 'kind' }
+    baseSchema.plugin encrypt, Object.assign({}, keys, collectionId: 'Doc98', encryptedFields: ['name', 'secret'])
+    Base = mongoose.model "#{collection}_base_#{modelCounter++}", baseSchema, collection
+    Special = Base.discriminator "#{collection}_special_#{modelCounter++}", mongoose.Schema({ secret: String })
+    doc = await Special.create name: 'n', secret: 's'
+    raw = await rawFind Base, doc._id
+    assert.notProperty raw, 'secret'
+    assert.notProperty raw, 'name'
+    found = await Base.findById doc._id
+    assert.equal found.secret, 's'
+    assert.equal found.name, 'n'
+
+  it 'encrypts a field outside the schema of a strict: false schema when it is named in encryptedFields', ->
+    Model = makeModel collection, { name: String }, { encryptedFields: ['name', 'extra'] }, { strict: false }
+    doc = new Model name: 'n', extra: 'e'
+    await doc.save()
+    raw = await rawFind Model, doc._id
+    assert.notProperty raw, 'extra'
+    found = await Model.findById doc._id
+    assert.equal found.get('extra'), 'e'

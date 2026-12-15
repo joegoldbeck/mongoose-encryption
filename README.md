@@ -42,7 +42,7 @@ A great way to securely generate this pair of keys is `openssl rand -base64 32; 
 
 ### Basic
 
-By default, all fields are encrypted except for `_id`, `__v`, and fields with indexes
+By default, all fields are encrypted except for `_id`, `__v`, and fields with indexes (including `unique` fields). Indexed fields stay in cleartext because MongoDB can only index, and enforce uniqueness on, values it can read. To keep an indexed field private, don't index it, or store a hash of it in the indexed field instead.
 
 ```
 var mongoose = require('mongoose');
@@ -104,6 +104,17 @@ Note that the most secure choice is to include all non-encrypted fields for auth
 
 ### Nested Fields
 Nested fields can be addressed in options using dot notation. For example, `encryptedFields: ['nest.secretBird']`
+
+Dot notation does not reach into arrays: `encryptedFields: ['phoneNumbers.number']` encrypts nothing when `phoneNumbers` is an array, and logs a warning (an error from 3.0). Either encrypt the whole array (`encryptedFields: ['phoneNumbers']`), or add the plugin to the subdocument schema as described [below](#encrypt-specific-fields-of-sub-docs). Existing subdocuments are encrypted the next time their parent document is saved, so a find-and-save pass over the collection encrypts them all.
+
+`excludeFromEncryption` takes the same paths as the default field list: top-level fields and fields of nested objects, such as `['age', 'address.city']`. It can't exclude a field inside a subdocument or an array; an entry like that has no effect and logs a warning (an error from 3.0). Use `encryptedFields` instead, or add the plugin to the subdocument schema.
+
+
+### Things to Know
+
+- **The default field list comes from the schema.** With `strict: false`, fields that aren't in the schema are stored in cleartext unless you name them in `encryptedFields`. The same goes for fields that only a [discriminator](https://mongoosejs.com/docs/discriminators.html) schema declares: list them in `encryptedFields` on the base schema.
+- **Queries that bypass documents bypass the plugin.** `lean()` queries, `aggregate()`, `updateOne()` and the like see the raw `_ct` and `_ac` fields and never decrypt or authenticate. An aggregation that projects only part of a document can't be authenticated at all, because the signature covers the whole encrypted block.
+- **`select: false` on an encrypted field has no effect**, because the field is restored from `_ct` whenever `_ct` is selected.
 
 
 ### Renaming an Encrypted Collection
@@ -188,13 +199,37 @@ userSchema.plugin(encrypt, { secret: secret });
 
 
 ### Changing Options
-For the most part, you can seemlessly update the plugin options. This won't immediately change what is stored in the database, but it will change how documents are saved moving forwards.
 
-However, you cannot change the following options once you've started using them for a collection:
+You can change which fields are encrypted (`encryptedFields`, `excludeFromEncryption`, adding fields to the schema) at any time, as long as every server runs mongoose-encryption 2.3.0 or later. Existing documents aren't changed until they are next saved:
+
+- A field you **stop encrypting** is still read from `_ct`, and is written in cleartext the next time the document is saved. (A field you remove from the schema altogether is dropped on the next save, as before, rather than written out in cleartext.)
+- A field you **start encrypting** keeps its existing cleartext value, which is encrypted the next time the document is saved.
+
+To apply a change to every document at once, load and save each one:
+
+```
+for await (const doc of User.find()) {
+  await doc.save();
+}
+```
+
+> **Upgrade before you change fields.** Versions 2.2.0 and earlier only read the fields that are listed when the document is read. With those versions, a field removed from the list reads as `undefined` and is erased from the document on its next save, and a field added to the list loses its cleartext value the same way. If you changed the field list on an older version and haven't saved the affected documents since, restore the old options, upgrade to 2.3.0, and then make the change again. During a rolling deploy, make sure no server running 2.2.0 or earlier is left before you change the fields.
+
+You cannot change the following options once you've started using them for a collection:
 - `secret`
 - `encryptionKey`
 - `signingKey`
 - `collectionId`
+
+### Decrypting a Collection or Removing the Plugin
+
+To stop encrypting a collection, decrypt every document first (2.3.0 or later):
+
+1. Keep the plugin with the same keys, and set `encryptedFields: []`.
+2. Load and save every document, as above. Each document is then stored in cleartext, along with a `_ct` that holds no fields and an `_ac`.
+3. Remove the plugin, and remove the leftover fields: `await User.collection.updateMany({}, { $unset: { _ct: 1, _ac: 1 } })`.
+
+Back up your database first.
 
 ### Instance Methods
 

@@ -1,5 +1,19 @@
 # Release Notes
 
+## Unreleased
+- Fix: changing which fields are encrypted no longer loses data. A field removed from `encryptedFields` (or newly excluded) used to read as `undefined` and be erased on the next save, and `encryptedFields: []` erased every encrypted field. Every field found in `_ct` is now restored, and a field that is no longer encrypted is written in cleartext on the next save #83 #77 (builds on #110 and on #116, thanks @jenyatra)
+- Fix: a field added to `encryptedFields` keeps its existing cleartext value, which is encrypted on the next save #68. To keep tamper detection for unset fields, `_ct` now also holds a short fingerprint of the encrypted field list; versions before 2.3.0 ignore it
+- Fix: saving a change inside an encrypted array of subdocuments failed on Mongoose 6 to 8 with "Updating the path ... would create a conflict" #105 (thanks @yelworc for the report and #119)
+- Fix: a single nested encrypted subdocument is decrypted after save #97
+- Fix: an `immutable` encrypted field is decrypted after save (Mongoose 6 and later) #95
+- Fix: encrypting `field1.field2` no longer creates an empty `field1` when it is missing #66
+- Fix: decrypting after save no longer marks fields as modified #100
+- Fix: a field inside a Mixed path that is added to `encryptedFields` is removed from cleartext on save
+- Fix: a cleartext value in an encrypted field that `_ct` says is unset (for example one written around the plugin) is removed from the database on the next save, instead of staying there unread
+- Warn when an `encryptedFields` entry goes through an array, which encrypts nothing #123, or an `excludeFromEncryption` entry is not a schema path, which excludes nothing #118 (thanks @jenyatra for #118). These become errors in 3.0
+- Docs: rewrote "Changing Options", added "Decrypting a Collection or Removing the Plugin" and "Things to Know" (indexed and unique fields #113, `strict: false` #115, aggregation #92, discriminators #98)
+- Tests: documents written by 2.0.0, 2.1.2 and 2.2.0 are read and re-saved without loss; round trips with 2.2.0 and 2.1.2 check that downgrading is safe; a randomized test changes the options between saves and checks nothing is lost or left in cleartext. CI runs these on every push and weekly
+
 ## v2.2.0
 2026-12-15
 - Mongoose 7, 8 and 9 support. The `pre('save')` hook no longer relies on the `next()` callback that Mongoose 9 removed #130 #131 (thanks @BrandonCopley)
