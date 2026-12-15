@@ -1,5 +1,5 @@
 mongoose = require 'mongoose'
-bufferEqual = require 'buffer-equal-constant-time'
+bufferEqual = require('../lib/util/crypto-util.js').timingSafeEqual
 sinon = require 'sinon'
 chai = require 'chai'
 assert = chai.assert

@@ -28,7 +28,6 @@
   "homepage": "https://github.com/joegoldbeck/mongoose-encryption",
   "license": "MIT",
   "dependencies": {
-    "buffer-equal-constant-time": "^1.0.1",
     "dotty": "^0.1.2",
     "json-stable-stringify": "^1.3.0",
     "mpath": "^0.9.0",
