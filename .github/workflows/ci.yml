@@ -52,3 +52,5 @@ jobs:
       - name: Show installed Mongoose version
         run: node -p "require('mongoose/package.json').version"
       - run: npm test
+      - name: Promise API tests
+        run: npm run test:promise-api
