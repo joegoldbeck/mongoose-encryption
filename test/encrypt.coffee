@@ -3,7 +3,7 @@ bufferEqual = require('../lib/util/crypto-util.js').timingSafeEqual
 sinon = require 'sinon'
 chai = require 'chai'
 assert = chai.assert
-mongoose.connect 'mongodb://localhost/mongoose-encryption-test'
+mongoose.connect process.env.MONGODB_URI or 'mongodb://localhost/mongoose-encryption-test'
 
 encryptionKey = 'CwBDwGUwoM5YzBmzwWPSI+KjBKvWHaablbrEiDYh43Q='
 signingKey = 'dLBm74RU4NW3e2i3QSifZDNXIXBd54yr7mZp0LKugVUa1X1UP9qoxoa3xfA7Ea4kdVL+JsPg9boGfREbPCb+kw=='
