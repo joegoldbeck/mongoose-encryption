@@ -11,6 +11,17 @@ secret = 'correct horse battery staple CtYC/wFXnLQ1Dq8lYZSbnDuz8fTYMALPfgCqdgtpc
 
 encrypt = require '../index.js'
 
+# Mongoose 7 dropped callbacks from save(), find() and friends. This adapts a promise (or a
+# Mongoose query) to a node-style callback so the tests below read as before on Mongoose 5 to 9.
+# The callback runs outside the promise chain, so a failed assertion fails its test instead of
+# being swallowed as a rejected promise.
+nodeify = (promise, callback) ->
+  Promise.resolve(promise).then(
+    (result) -> setImmediate -> callback(null, result)
+    (err) -> setImmediate -> callback(err)
+  )
+  return
+
 BasicEncryptedModel = null
 
 BasicEncryptedModelSchema = mongoose.Schema
@@ -119,17 +130,17 @@ describe 'document.save()', ->
       mix: { str: 'A string', bool: false }
       buf: new Buffer 'abcdefg'
 
-    @simpleTestDoc2.save (err) =>
+    nodeify @simpleTestDoc2.save(), (err) =>
       assert.equal err, null
       done()
 
   afterEach (done) ->
-    @simpleTestDoc2.remove (err) ->
+    nodeify @simpleTestDoc2.deleteOne(), (err) ->
       assert.equal err, null
       done()
 
   it 'saves encrypted fields', (done) ->
-    BasicEncryptedModel.find
+    nodeify BasicEncryptedModel.find(
       _id: @simpleTestDoc2._id
       _ct: $exists: true
       text: $exists: false
@@ -140,14 +151,14 @@ describe 'document.save()', ->
       arr: $exists: false
       mix: $exists: false
       buf: $exists: false
-    , (err, docs) ->
+    ), (err, docs) ->
       assert.equal err, null
       assert.lengthOf docs, 1
       done()
     return
 
   it 'returns decrypted data after save', (done) ->
-    @simpleTestDoc2.save (err, doc) ->
+    nodeify @simpleTestDoc2.save(), (err, doc) ->
       return done(err) if err
 
       try
@@ -191,30 +202,30 @@ describe 'document.save() on encrypted document which contains nesting', ->
         birdColor: 'blue'
         areBirdsPretty: true
 
-    @nestTestDoc.save (err) ->
+    nodeify @nestTestDoc.save(), (err) ->
       assert.equal err, null
       done()
 
   afterEach (done) ->
-    @nestTestDoc.remove (err) ->
+    nodeify @nestTestDoc.deleteOne(), (err) ->
       assert.equal err, null
       done()
 
   it 'encrypts nested fields', (done) ->
-    @ModelWithNest.find(
+    nodeify @ModelWithNest.find(
       _id: @nestTestDoc._id
       _ct: $exists: true
       nest: $exists: false
-    ).lean().exec (err, docs) ->
+    ).lean().exec(), (err, docs) ->
       assert.equal err, null
       assert.lengthOf docs, 1
       done()
 
   it 'saves encrypted fields', (done) ->
-    @ModelWithNest.find
+    nodeify @ModelWithNest.find(
       _id: @nestTestDoc._id
       _ct: $exists: true
-    , (err, docs) ->
+    ), (err, docs) ->
       assert.equal err, null
       assert.lengthOf docs, 1
       assert.isObject docs[0].nest
@@ -243,30 +254,30 @@ describe 'document.save() on encrypted nested document', ->
         birdColor: 'blue'
         areBirdsPretty: true
 
-    @nestTestDoc.save (err, doc) ->
+    nodeify @nestTestDoc.save(), (err, doc) ->
       assert.equal err, null
       done()
 
   afterEach (done) ->
-    @nestTestDoc.remove (err) ->
+    nodeify @nestTestDoc.deleteOne(), (err) ->
       assert.equal err, null
       done()
 
   it 'encrypts nested fields', (done) ->
-    @ModelWithNest.find(
+    nodeify @ModelWithNest.find(
       _id: @nestTestDoc._id
       'nest._ct': $exists: true
       'nest.birdColor': $exists: false
-    ).lean().exec (err, docs) ->
+    ).lean().exec(), (err, docs) ->
       assert.equal err, null
       assert.lengthOf docs, 1
       done()
 
   it 'saves encrypted fields', (done) ->
-    @ModelWithNest.find
+    nodeify @ModelWithNest.find(
       _id: @nestTestDoc._id
       'nest._ct': $exists: true
-    , (err, docs) ->
+    ), (err, docs) ->
       assert.equal err, null
       assert.lengthOf docs, 1
       assert.isObject docs[0].nest
@@ -290,12 +301,12 @@ describe 'document.save() when only certain fields are encrypted', ->
       encryptedText: 'Encrypted Text'
       unencryptedText: 'Unencrypted Text'
 
-    @partiallyEncryptedDoc.save (err) ->
+    nodeify @partiallyEncryptedDoc.save(), (err) ->
       assert.equal err, null
       done()
 
   afterEach (done) ->
-    @partiallyEncryptedDoc.remove (err) ->
+    nodeify @partiallyEncryptedDoc.deleteOne(), (err) ->
       assert.equal err, null
       done()
 
@@ -319,14 +330,14 @@ describe 'document.save() when only certain fields are encrypted', ->
       done()
 
   it 'should not overwrite _ct or _ac when saved after a find that didnt retrieve _ct or _ac', (done) ->
-    @PartiallyEncryptedModel.findById(@partiallyEncryptedDoc).select('unencryptedText').exec (err, doc) =>
+    nodeify @PartiallyEncryptedModel.findById(@partiallyEncryptedDoc).select('unencryptedText').exec(), (err, doc) =>
       assert.equal err, null
       assert.equal doc._ct, undefined
       assert.equal doc._ac, undefined
       assert.propertyVal doc, 'unencryptedText', 'Unencrypted Text', 'selected unencrypted fields should be found'
-      doc.save (err) =>
+      nodeify doc.save(), (err) =>
         assert.equal err, null
-        @PartiallyEncryptedModel.findById(@partiallyEncryptedDoc).select('unencryptedText _ct _ac').exec (err, finalDoc) ->
+        nodeify @PartiallyEncryptedModel.findById(@partiallyEncryptedDoc).select('unencryptedText _ct _ac').exec(), (err, finalDoc) ->
           assert.equal err, null
           assert.equal finalDoc._ct, undefined
           assert.propertyVal finalDoc, 'unencryptedText', 'Unencrypted Text', 'selected unencrypted fields should still be found after the select -> save'
@@ -347,13 +358,13 @@ describe 'EncryptedModel.create()', ->
       buf: new Buffer 'abcdefg'
 
   afterEach (done) ->
-    BasicEncryptedModel.remove (err) ->
+    nodeify BasicEncryptedModel.deleteMany({}), (err) ->
       assert.equal err, null
       done()
     return
 
   it 'when doc created, it should pass an unencrypted version to the callback', (done) ->
-    BasicEncryptedModel.create @docContents, (err, doc) ->
+    nodeify BasicEncryptedModel.create(@docContents), (err, doc) ->
       assert.equal err, null
       assert.propertyVal doc, 'text', 'Unencrypted text'
       assert.propertyVal doc, 'bool', true
@@ -373,10 +384,10 @@ describe 'EncryptedModel.create()', ->
       done()
 
   it 'after doc created, should be encrypted in db', (done) ->
-    BasicEncryptedModel.create @docContents, (err, doc) ->
+    nodeify BasicEncryptedModel.create(@docContents), (err, doc) ->
       assert.equal err, null
       assert.ok doc._id
-      BasicEncryptedModel.find
+      nodeify BasicEncryptedModel.find(
         _id: doc._id
         _ct: $exists: true
         text: $exists: false
@@ -387,7 +398,7 @@ describe 'EncryptedModel.create()', ->
         arr: $exists: false
         mix: $exists: false
         buf: $exists: false
-      , (err, docs) ->
+      ), (err, docs) ->
         assert.lengthOf docs, 1
         done err
 
@@ -408,7 +419,7 @@ describe 'EncryptedModel.find()', ->
       arr: ['alpha', 'bravo']
       mix: { str: 'A string', bool: false }
       buf: new Buffer 'abcdefg'
-    simpleTestDoc3.save (err) ->
+    nodeify simpleTestDoc3.save(), (err) ->
       assert.equal err, null
       done()
 
@@ -418,12 +429,12 @@ describe 'EncryptedModel.find()', ->
 
   after (done) ->
     @sandbox.restore()
-    simpleTestDoc3.remove (err) ->
+    nodeify simpleTestDoc3.deleteOne(), (err) ->
       assert.equal err, null
       done()
 
   it 'when doc found, should pass an unencrypted version to the callback', (done) ->
-    BasicEncryptedModel.findById simpleTestDoc3._id, (err, doc) ->
+    nodeify BasicEncryptedModel.findById(simpleTestDoc3._id), (err, doc) ->
       assert.equal err, null
       assert.propertyVal doc, 'text', 'Unencrypted text'
       assert.propertyVal doc, 'bool', true
@@ -444,14 +455,14 @@ describe 'EncryptedModel.find()', ->
     return
 
   it 'when doc not found by id, should pass null to the callback', (done) ->
-    BasicEncryptedModel.findById '534ec48d60069bc13338b354', (err, doc) ->
+    nodeify BasicEncryptedModel.findById('534ec48d60069bc13338b354'), (err, doc) ->
       assert.equal err, null
       assert.equal doc, null
       done()
     return
 
   it 'when doc not found by query, should pass [] to the callback', (done) ->
-    BasicEncryptedModel.find text: 'banana', (err, doc) ->
+    nodeify BasicEncryptedModel.find(text: 'banana'), (err, doc) ->
       assert.equal err, null
       assert.isArray doc
       assert.lengthOf doc, 0
@@ -459,7 +470,7 @@ describe 'EncryptedModel.find()', ->
     return
 
   it 'should have called authenticateSync then decryptSync', (done) ->
-    BasicEncryptedModel.findById simpleTestDoc3._id, (err, doc) ->
+    nodeify BasicEncryptedModel.findById(simpleTestDoc3._id), (err, doc) ->
       assert.equal err, null
       assert.ok doc
       assert.equal doc.authenticateSync.callCount, 1
@@ -469,7 +480,7 @@ describe 'EncryptedModel.find()', ->
     return
 
   it 'if all authenticated fields selected, should not throw an error', (done) ->
-    BasicEncryptedModel.findById(simpleTestDoc3._id).select('_ct _ac').exec (err, doc) ->
+    nodeify BasicEncryptedModel.findById(simpleTestDoc3._id).select('_ct _ac').exec(), (err, doc) ->
       assert.equal err, null
       assert.propertyVal doc, 'text', 'Unencrypted text'
       assert.propertyVal doc, 'bool', true
@@ -478,9 +489,9 @@ describe 'EncryptedModel.find()', ->
     return
 
   it 'if only some authenticated fields selected, should throw an error', (done) ->
-    BasicEncryptedModel.findById(simpleTestDoc3._id).select('_ct').exec (err, doc) ->
+    nodeify BasicEncryptedModel.findById(simpleTestDoc3._id).select('_ct').exec(), (err, doc) ->
       assert.ok err
-      BasicEncryptedModel.findById(simpleTestDoc3._id).select('_ac').exec (err, doc) ->
+      nodeify BasicEncryptedModel.findById(simpleTestDoc3._id).select('_ac').exec(), (err, doc) ->
         assert.ok err
         done()
     return
@@ -498,17 +509,17 @@ describe 'EncryptedModel.find() lean option', ->
       arr: ['alpha', 'bravo']
       mix: { str: 'A string', bool: false }
       buf: new Buffer 'abcdefg'
-    simpleTestDoc4.save (err) ->
+    nodeify simpleTestDoc4.save(), (err) ->
       assert.equal err, null
       done()
 
   after (done) ->
-    simpleTestDoc4.remove (err) ->
+    nodeify simpleTestDoc4.deleteOne(), (err) ->
       assert.equal err, null
       done()
 
   it 'should have encrypted fields undefined on saved document', (done) ->
-    BasicEncryptedModel.findById(simpleTestDoc4._id).lean().exec (err, doc) ->
+    nodeify BasicEncryptedModel.findById(simpleTestDoc4._id).lean().exec(), (err, doc) ->
       assert.equal doc.text, undefined
       assert.equal doc.bool, undefined
       assert.equal doc.num, undefined
@@ -520,7 +531,7 @@ describe 'EncryptedModel.find() lean option', ->
       done()
 
   it 'should have a field _ct containing a mongoose Buffer object which appears encrypted', (done) ->
-    BasicEncryptedModel.findById(simpleTestDoc4._id).lean().exec (err, doc) ->
+    nodeify BasicEncryptedModel.findById(simpleTestDoc4._id).lean().exec(), (err, doc) ->
       assert.isObject doc._ct
       assert.property doc._ct, 'buffer'
       assert.instanceOf doc._ct.buffer, Buffer
@@ -698,7 +709,7 @@ describe 'document.decryptSync()', ->
       done()
 
   after (done) ->
-    simpleTestDoc7.remove (err) ->
+    nodeify simpleTestDoc7.deleteOne(), (err) ->
       assert.equal err, null
       done()
 
@@ -849,26 +860,26 @@ describe '"decryptPostSave" option', ->
     done()
 
   afterEach (done) ->
-    @HighPerformanceModel.remove (err) ->
+    nodeify @HighPerformanceModel.deleteMany({}), (err) ->
       assert.equal err, null
       done()
     return
 
   it 'saves encrypted fields correctly', (done) ->
-    @doc.save (err) =>
+    nodeify @doc.save(), (err) =>
       assert.equal err, null
-      @HighPerformanceModel.find
+      nodeify @HighPerformanceModel.find(
         _id: @doc._id
         _ct: $exists: true
         text: $exists: false
-      , (err, docs) ->
+      ), (err, docs) ->
         assert.equal err, null
         assert.lengthOf docs, 1
         assert.propertyVal docs[0], 'text', 'Unencrypted text'
         done()
 
   it 'returns encrypted data after save', (done) ->
-    @doc.save (err, savedDoc) ->
+    nodeify @doc.save(), (err, savedDoc) ->
       assert.equal err, null
       assert.property savedDoc, '_ct', 'Document remains encrypted after save'
       assert.notProperty savedDoc, 'text'
@@ -909,21 +920,21 @@ describe 'Array EmbeddedDocument', ->
         @parentDoc.children.addToSet childDoc
         @parentDoc.children.addToSet childDoc2
 
-        @parentDoc.save done
+        nodeify @parentDoc.save(), done
 
       after (done) ->
-        @parentDoc.remove done
+        nodeify @parentDoc.deleteOne(), done
 
       describe 'document.save()', ->
         it 'should not have decrypted fields', ->
           assert.equal @parentDoc.children[0].text, undefined
 
         it 'should persist children as encrypted', (done) ->
-          @ParentModel.find
+          nodeify @ParentModel.find(
             _id: @parentDoc._id
             'children._ct': $exists: true
             'children.text': $exists: false
-          , (err, docs) ->
+          ), (err, docs) ->
             assert.equal err, null
             assert.lengthOf docs, 1
             assert.propertyVal docs[0].children[0], 'text', 'Child unencrypted text'
@@ -932,7 +943,7 @@ describe 'Array EmbeddedDocument', ->
 
       describe 'document.find()', ->
         it 'when parent doc found, should pass an unencrypted version of the embedded document to the callback', (done) ->
-          @ParentModel.findById @parentDoc._id, (err, doc) ->
+          nodeify @ParentModel.findById(@parentDoc._id), (err, doc) ->
             assert.equal err, null
             assert.propertyVal doc, 'text', 'Unencrypted text'
             assert.isArray doc.children
@@ -945,18 +956,19 @@ describe 'Array EmbeddedDocument', ->
 
       describe 'tampering with child documents by swapping their ciphertext', ->
         it 'should not cause an error because embedded documents are not self-authenticated', (done) ->
-          @ParentModel.findById(@parentDoc._id).lean().exec (err, doc) =>
+          nodeify @ParentModel.findById(@parentDoc._id).lean().exec(), (err, doc) =>
             assert.equal err, null
             assert.isArray doc.children
 
             childDoc1CipherText = doc.children[0]._ct
             childDoc2CipherText = doc.children[1]._ct
 
-            @ParentModel.update { _id: @parentDoc._id }
-              , { $set : {'children.0._ct': childDoc2CipherText, 'children.1._ct': childDoc1CipherText } }
-              , (err) =>
+            nodeify @ParentModel.updateOne(
+              { _id: @parentDoc._id }
+              { $set : {'children.0._ct': childDoc2CipherText, 'children.1._ct': childDoc1CipherText } }
+            ), (err) =>
                 assert.equal err, null
-                @ParentModel.findById @parentDoc._id, (err, doc) ->
+                nodeify @ParentModel.findById(@parentDoc._id), (err, doc) ->
                   assert.equal err, null
                   assert.isArray doc.children
                   assert.property doc.children[0], 'text', 'Second unencrypted text', 'Ciphertext was swapped'
@@ -993,21 +1005,21 @@ describe 'Array EmbeddedDocument', ->
         @parentDoc.children.addToSet childDoc
         @parentDoc.children.addToSet childDoc2
 
-        @parentDoc.save done
+        nodeify @parentDoc.save(), done
 
       after (done) ->
-        @parentDoc.remove done
+        nodeify @parentDoc.deleteOne(), done
 
       describe 'document.save()', ->
         it 'should have decrypted fields', ->
           assert.equal @parentDoc.children[0].text, 'Child unencrypted text'
 
         it 'should persist children as encrypted', (done) ->
-          @ParentModel.find
+          nodeify @ParentModel.find(
             _id: @parentDoc._id
             'children._ct': $exists: true
             'children.text': $exists: false
-          , (err, docs) ->
+          ), (err, docs) ->
             assert.equal err, null
             assert.lengthOf docs, 1
             assert.propertyVal docs[0].children[0], 'text', 'Child unencrypted text'
@@ -1016,7 +1028,7 @@ describe 'Array EmbeddedDocument', ->
 
       describe 'document.find()', ->
         it 'when parent doc found, should pass an unencrypted version of the embedded document to the callback', (done) ->
-          @ParentModel.findById @parentDoc._id, (err, doc) ->
+          nodeify @ParentModel.findById(@parentDoc._id), (err, doc) ->
             assert.equal err, null
             assert.propertyVal doc, 'text', 'Unencrypted text'
             assert.isArray doc.children
@@ -1029,18 +1041,19 @@ describe 'Array EmbeddedDocument', ->
 
       describe 'tampering with child documents by swapping their ciphertext', ->
         it 'should not cause an error because embedded documents are not self-authenticated', (done) ->
-          @ParentModel.findById(@parentDoc._id).lean().exec (err, doc) =>
+          nodeify @ParentModel.findById(@parentDoc._id).lean().exec(), (err, doc) =>
             assert.equal err, null
             assert.isArray doc.children
 
             childDoc1CipherText = doc.children[0]._ct
             childDoc2CipherText = doc.children[1]._ct
 
-            @ParentModel.update { _id: @parentDoc._id }
-              , { $set : {'children.0._ct': childDoc2CipherText, 'children.1._ct': childDoc1CipherText } }
-              , (err) =>
+            nodeify @ParentModel.updateOne(
+              { _id: @parentDoc._id }
+              { $set : {'children.0._ct': childDoc2CipherText, 'children.1._ct': childDoc1CipherText } }
+            ), (err) =>
                 assert.equal err, null
-                @ParentModel.findById @parentDoc._id, (err, doc) ->
+                nodeify @ParentModel.findById(@parentDoc._id), (err, doc) ->
                   assert.equal err, null
                   assert.isArray doc.children
                   assert.property doc.children[0], 'text', 'Second unencrypted text', 'Ciphertext was swapped'
@@ -1082,26 +1095,26 @@ describe 'Array EmbeddedDocument', ->
         @parentDoc.children.addToSet childDoc
         @parentDoc.children.addToSet childDoc2
 
-        @parentDoc.save done
+        nodeify @parentDoc.save(), done
 
       after (done) ->
-        @parentDoc.remove done
+        nodeify @parentDoc.deleteOne(), done
 
       it 'should persist children as encrypted after removing a child', (done) ->
-        @ParentModel.findById @parentDoc._id, (err, doc) =>
+        nodeify @ParentModel.findById(@parentDoc._id), (err, doc) =>
           return done(err) if err
           assert.ok doc, 'should have found doc with encrypted children'
 
-          doc.children.id(doc.children[1]._id).remove()
+          doc.children.pull(doc.children[1]._id)
 
-          doc.save (err) =>
+          nodeify doc.save(), (err) =>
             return done(err) if err
 
-            @ParentModel.find
+            nodeify @ParentModel.find(
               _id: @parentDoc._id
               'children._ct': $exists: true
               'children.text': $exists: false
-            , (err, docs) ->
+            ), (err, docs) ->
               return done(err) if err
               assert.ok doc, 'should have found doc with encrypted children'
               assert.equal doc.children.length, 1
@@ -1110,17 +1123,16 @@ describe 'Array EmbeddedDocument', ->
         return
 
       it 'should persist children as encrypted after adding a child', (done) ->
-        @ParentModel.findById @parentDoc._id, (err, doc) =>
+        nodeify @ParentModel.findById(@parentDoc._id), (err, doc) =>
           return done(err) if err
           assert.ok doc, 'should have found doc with encrypted children'
 
           doc.children.addToSet text: 'new child'
 
-          doc.save (err) =>
+          nodeify doc.save(), (err) =>
             return done(err) if err
 
-            @ParentModel.findById @parentDoc._id
-            .exec (err, doc) =>
+            nodeify @ParentModel.findById(@parentDoc._id).exec(), (err, doc) =>
               return done(err) if err
               assert.ok doc, 'should have found doc with encrypted children'
               assert.equal doc.children.length, 3
@@ -1161,10 +1173,10 @@ describe 'Array EmbeddedDocument', ->
       @parentDoc.children.addToSet childDoc
       @parentDoc.children.addToSet childDoc2
 
-      @parentDoc.save done
+      nodeify @parentDoc.save(), done
 
     after (done) ->
-      @parentDoc.remove done
+      nodeify @parentDoc.deleteOne(), done
 
     describe 'document.save()', ->
       it 'should have decrypted fields on parent', ->
@@ -1174,11 +1186,11 @@ describe 'Array EmbeddedDocument', ->
         assert.equal @parentDoc.children[0].text, 'Child unencrypted text'
 
       it 'should persist children as encrypted', (done) ->
-        @ParentModel.find
+        nodeify @ParentModel.find(
           _id: @parentDoc._id
           'children._ct': $exists: true
           'children.text': $exists: false
-        , (err, docs) ->
+        ), (err, docs) ->
           assert.equal err, null
           assert.lengthOf docs, 1
           assert.propertyVal docs[0].children[0], 'text', 'Child unencrypted text'
@@ -1187,8 +1199,7 @@ describe 'Array EmbeddedDocument', ->
 
     describe 'document.find()', ->
       it 'when parent doc found, should pass an unencrypted version of the embedded document to the callback', (done) ->
-        @ParentModel.findById @parentDoc._id
-        , (err, doc) ->
+        nodeify @ParentModel.findById(@parentDoc._id), (err, doc) ->
           assert.equal err, null
           assert.propertyVal doc, 'text', 'Unencrypted text'
           assert.isArray doc.children
@@ -1201,18 +1212,19 @@ describe 'Array EmbeddedDocument', ->
 
     describe 'when child field is in additionalAuthenticatedFields on parent and child documents are tampered with by swapping their ciphertext', ->
       it 'should pass an error', (done) ->
-        @ParentModel.findById(@parentDoc._id).lean().exec (err, doc) =>
+        nodeify @ParentModel.findById(@parentDoc._id).lean().exec(), (err, doc) =>
           assert.equal err, null
           assert.isArray doc.children
 
           childDoc1CipherText = doc.children[0]._ct
           childDoc2CipherText = doc.children[1]._ct
 
-          @ParentModel.update { _id: @parentDoc._id }
-            , { $set : {'children.0._ct': childDoc2CipherText, 'children.1._ct': childDoc1CipherText } }
-            , (err) =>
+          nodeify @ParentModel.updateOne(
+            { _id: @parentDoc._id }
+            { $set : {'children.0._ct': childDoc2CipherText, 'children.1._ct': childDoc1CipherText } }
+          ), (err) =>
               assert.equal err, null
-              @ParentModel.findById @parentDoc._id, (err, doc) ->
+              nodeify @ParentModel.findById(@parentDoc._id), (err, doc) ->
                 assert.ok err, 'There was an error'
                 assert.propertyVal err, 'message', 'Authentication failed'
                 done()
@@ -1232,10 +1244,10 @@ describe 'Array EmbeddedDocument', ->
         text: 'Unencrypted text'
         children: [text: 'Child unencrypted text']
 
-      @parentDoc.save done
+      nodeify @parentDoc.save(), done
 
     after (done) ->
-      @parentDoc.remove done
+      nodeify @parentDoc.deleteOne(), done
 
     describe 'document.save()', ->
       it 'should have decrypted fields in document passed to call back', ->
@@ -1243,12 +1255,12 @@ describe 'Array EmbeddedDocument', ->
         assert.equal @parentDoc.children[0].text, 'Child unencrypted text'
 
       it 'should persist the entire document as encrypted', (done) ->
-        @ParentModel.find
+        nodeify @ParentModel.find(
           _id: @parentDoc._id
           '_ct': $exists: true
           'children': $exists: false
           'children.text': $exists: false
-        , (err, docs) ->
+        ), (err, docs) ->
           assert.equal err, null
           assert.lengthOf docs, 1
           assert.propertyVal docs[0], 'text', 'Unencrypted text'
@@ -1258,7 +1270,7 @@ describe 'Array EmbeddedDocument', ->
 
     describe 'document.find()', ->
       it 'when parent doc found, should pass an unencrypted version of the embedded document to the callback', (done) ->
-        @ParentModel.findById @parentDoc._id, (err, doc) ->
+        nodeify @ParentModel.findById(@parentDoc._id), (err, doc) ->
           assert.equal err, null
           assert.propertyVal doc, 'text', 'Unencrypted text'
           assert.isArray doc.children
@@ -1293,7 +1305,7 @@ describe 'Array EmbeddedDocument', ->
       doc = new @ParentModel2
         text: 'here it is'
         children: [{text: 'Child unencrypted text'}]
-      doc.save (err) ->
+      nodeify doc.save(), (err) ->
         assert.ok err, 'There should be a validation error'
         assert.propertyVal doc, 'text', 'here it is'
         assert.isArray doc.children
@@ -1335,7 +1347,7 @@ describe 'Array EmbeddedDocument', ->
       doc = new @ParentModel2
         text: 'here it is'
         children: [{text: 'Child unencrypted text'}]
-      doc.save (err) ->
+      nodeify doc.save(), (err) ->
         assert.ok err, 'There should be a validation error'
         assert.propertyVal doc, 'text', 'here it is'
         assert.isArray doc.children
@@ -1376,7 +1388,7 @@ describe 'Array EmbeddedDocument', ->
 
       it 'should return unencrypted parent and embedded documents', (done) ->
         doc = @invalidDoc
-        @invalidDoc.save (err) ->
+        nodeify @invalidDoc.save(), (err) ->
           assert.ok err, 'There should be a validation error'
           assert.propertyVal doc, 'text', 'here it is'
           assert.propertyVal doc, 'encryptedText', 'here is more'
@@ -1392,7 +1404,7 @@ describe 'Array EmbeddedDocument', ->
           text: 'here it is'
           encryptedText: 'here is more'
           children: [{text: 'Child unencrypted text'}]
-        doc.save (err) ->
+        nodeify doc.save(), (err) ->
           assert.equal err, null
           assert.propertyVal doc, 'text', 'here it is'
           assert.isArray doc.children
@@ -1420,7 +1432,7 @@ describe 'document.sign()', ->
       done()
 
   after (done) ->
-    @testDoc.remove (err) ->
+    nodeify @testDoc.deleteOne(), (err) ->
       assert.equal err, null
       done()
 
@@ -1456,7 +1468,7 @@ describe 'document.sign() on encrypted document', ->
         done()
 
   after (done) ->
-    @testDoc.remove (err) ->
+    nodeify @testDoc.deleteOne(), (err) ->
       assert.equal err, null
       done()
 
@@ -1492,7 +1504,7 @@ describe 'document.authenticateSync()', ->
       done()
 
   afterEach (done) ->
-    @testDocAS.remove (err) ->
+    nodeify @testDocAS.deleteOne(), (err) ->
       assert.equal err, null
       done()
 
@@ -1571,7 +1583,7 @@ describe 'document.authenticateSync() on encrypted documents', ->
         done()
 
   afterEach (done) ->
-    @testDocAS.remove (err) ->
+    nodeify @testDocAS.deleteOne(), (err) ->
       assert.equal err, null
       done()
 
@@ -1614,7 +1626,7 @@ describe 'document.authenticate()', -> # these are mostly covered in .authentica
       done()
 
   afterEach (done) ->
-    @testDocA.remove (err) ->
+    nodeify @testDocA.deleteOne(), (err) ->
       assert.equal err, null
       done()
 
@@ -1664,29 +1676,29 @@ describe 'Tampering with an encrypted document', ->
       buf: new Buffer 'dssd'
       idx: 'Indexed again'
 
-    @testDoc.save (err) =>
+    nodeify @testDoc.save(), (err) =>
       assert.equal err, null
-      @testDoc2.save (err) =>
+      nodeify @testDoc2.save(), (err) =>
         assert.equal err, null
         done()
 
   after (done) ->
-    @testDoc.remove (err) =>
+    nodeify @testDoc.deleteOne(), (err) =>
       assert.equal err, null
-      @testDoc2.remove (err) ->
+      nodeify @testDoc2.deleteOne(), (err) ->
         assert.equal err, null
         done()
     return
 
   it 'should throw an error on .find() if _ct is swapped from another document', (done) ->
-    BasicEncryptedModel.findOne(_id: @testDoc2._id).lean().exec (err, doc2) =>
+    nodeify BasicEncryptedModel.findOne(_id: @testDoc2._id).lean().exec(), (err, doc2) =>
       assert.equal err, null
       ctForSwap = doc2._ct.buffer
-      BasicEncryptedModel.update({_id: @testDoc._id}, {$set: _ct: doc2._ct}).exec (err, raw) =>
+      nodeify BasicEncryptedModel.updateOne({_id: @testDoc._id}, {$set: _ct: doc2._ct}).exec(), (err, raw) =>
         n = raw.n || raw.modifiedCount
         assert.equal err, null
         assert.equal n, 1
-        BasicEncryptedModel.findOne(_id: @testDoc._id).exec (err, doc) =>
+        nodeify BasicEncryptedModel.findOne(_id: @testDoc._id).exec(), (err, doc) =>
           assert.ok err
           done()
     return
@@ -1714,39 +1726,39 @@ describe 'additionalAuthenticatedFields option', ->
       bool: true
       num: 42
 
-    @testDocAF.save (err) ->
+    nodeify @testDocAF.save(), (err) ->
       assert.equal err, null
       done()
 
   afterEach (done) ->
-    @testDocAF.remove (err) ->
+    nodeify @testDocAF.deleteOne(), (err) ->
       assert.equal err, null
       done()
     return
 
   it 'find should succeed if document is unmodified', (done) ->
-    AuthenticatedFieldsModel.findById @testDocAF._id, (err, doc) =>
+    nodeify AuthenticatedFieldsModel.findById(@testDocAF._id), (err, doc) =>
       assert.equal err, null
       done()
     return
 
   it 'find should succeed if non-authenticated field is modified directly', (done) ->
-    AuthenticatedFieldsModel.update({_id: @testDocAF._id}, {$set: num: 48}).exec (err, raw) =>
+    nodeify AuthenticatedFieldsModel.updateOne({_id: @testDocAF._id}, {$set: num: 48}).exec(), (err, raw) =>
       n = raw.n || raw.modifiedCount
       assert.equal err, null
       assert.equal n, 1
-      AuthenticatedFieldsModel.findById @testDocAF._id, (err, doc) =>
+      nodeify AuthenticatedFieldsModel.findById(@testDocAF._id), (err, doc) =>
         assert.equal err, null
         assert.propertyVal doc, 'num', 48
         done()
     return
 
   it 'find should fail if non-authenticated field is modified directly', (done) ->
-    AuthenticatedFieldsModel.update({_id: @testDocAF._id}, {$set: bool: false}).exec (err, raw) =>
+    nodeify AuthenticatedFieldsModel.updateOne({_id: @testDocAF._id}, {$set: bool: false}).exec(), (err, raw) =>
       n = raw.n || raw.modifiedCount
       assert.equal err, null
       assert.equal n, 1
-      AuthenticatedFieldsModel.findById @testDocAF._id, (err, doc) =>
+      nodeify AuthenticatedFieldsModel.findById(@testDocAF._id), (err, doc) =>
         assert.ok err, 'There was an error'
         assert.propertyVal err, 'message', 'Authentication failed'
         done()
@@ -1776,35 +1788,35 @@ describe '"requireAuthenticationCode" option', ->
         bool: false
         num: 33
 
-      LessSecureModel.collection.insert [plainDoc, plainDoc2], (err, raw) =>
+      nodeify LessSecureModel.collection.insertMany([plainDoc, plainDoc2]), (err) =>
         assert.equal err, null
-        docs = raw.ops || raw.insertedIds
+        docs = [plainDoc, plainDoc2] # the driver sets _id on the inserted docs
         @docId = docs[0]._id
         @doc2Id = docs[1]._id
         done()
 
     after (done) ->
-      LessSecureModel.remove {}, (err) ->
+      nodeify LessSecureModel.deleteMany({}), (err) ->
         assert.equal err, null
         done()
       return
 
     it 'should just work', (done) ->
-      LessSecureModel.findById @docId, (err, unmigratedDoc1) =>
+      nodeify LessSecureModel.findById(@docId), (err, unmigratedDoc1) =>
         assert.equal err, null, 'There should be no authentication error'
         assert.propertyVal unmigratedDoc1, 'text', 'Plain'
         assert.propertyVal unmigratedDoc1, 'bool', true
-        unmigratedDoc1.save (err) =>
+        nodeify unmigratedDoc1.save(), (err) =>
           assert.equal err, null
 
-          LessSecureModel.findById(@docId).lean().exec (err, rawDoc1) =>
+          nodeify LessSecureModel.findById(@docId).lean().exec(), (err, rawDoc1) =>
             assert.equal err, null
             assert.notProperty rawDoc1, 'text', 'raw in db shouldnt show encrypted properties'
             assert.notProperty rawDoc1, 'bool'
             assert.property rawDoc1, '_ct', 'raw in db should have ciphertext'
             assert.property rawDoc1, '_ac', 'raw in db should have authentication code'
 
-            LessSecureModel.findById @docId, (err, unmigratedDoc1) =>
+            nodeify LessSecureModel.findById(@docId), (err, unmigratedDoc1) =>
               assert.equal err, null
               assert.propertyVal unmigratedDoc1, 'text', 'Plain'
               assert.propertyVal unmigratedDoc1, 'bool', true
@@ -1884,26 +1896,26 @@ describe 'saving same authenticated document twice asynchronously', ->
     @testDoc = new TwoFieldAuthModel
       text: 'Unencrypted text'
       num: 42
-    @testDoc.save(done)
+    nodeify @testDoc.save(), done
     return
 
   it 'should not cause errors, and the second save to authenticated fields should override the first in order (a transaction is forced)', (done) ->
-    TwoFieldAuthModel.findOne {_id: @testDoc._id}, (err, doc) =>
+    nodeify TwoFieldAuthModel.findOne({_id: @testDoc._id}), (err, doc) =>
       assert.equal err, null
       doc.text = "Altered text";
 
-      TwoFieldAuthModel.findOne {_id: @testDoc._id}, (err, docAgain) =>
+      nodeify TwoFieldAuthModel.findOne({_id: @testDoc._id}), (err, docAgain) =>
         assert.equal err, null
 
         docAgain.num = 55
 
-        doc.save (err) =>
+        nodeify doc.save(), (err) =>
           assert.equal err, null
 
-          docAgain.save (err) =>
+          nodeify docAgain.save(), (err) =>
             assert.equal err, null
 
-            TwoFieldAuthModel.find {_id: @testDoc._id}, (err, finalDocs) =>
+            nodeify TwoFieldAuthModel.find({_id: @testDoc._id}), (err, finalDocs) =>
               assert.equal err, null
               assert.lengthOf finalDocs, 1
               assert.propertyVal finalDocs[0], 'text', 'Unencrypted text'
@@ -1958,18 +1970,18 @@ describe 'migrations', ->
           _ct: bufferEncryptedWithOldVersion2
           unencryptedText: 'Never was encrypted'
 
-        OriginalModel.collection.insert [docEncryptedWithOldVersion, docEncryptedWithOldVersion2], (err, raw) =>
+        nodeify OriginalModel.collection.insertMany([docEncryptedWithOldVersion, docEncryptedWithOldVersion2]), (err) =>
           assert.equal err, null
-          docs = raw.ops || raw.insertedIds
+          docs = [docEncryptedWithOldVersion, docEncryptedWithOldVersion2] # the driver sets _id on the inserted docs
           @docId = docs[0]._id
           @doc2Id = docs[1]._id
-          OriginalModel.findById @docId, (err, doc) ->
+          nodeify OriginalModel.findById(@docId), (err, doc) ->
             assert.ok err, 'There should be an authentication error before migration'
             assert.propertyVal err, 'message', 'Authentication code missing'
             done()
 
       after (done) ->
-        OriginalModel.remove {}, (err) ->
+        nodeify OriginalModel.deleteMany({}), (err) ->
           assert.equal err, null
           done()
         return
@@ -1977,7 +1989,7 @@ describe 'migrations', ->
       it 'should transform existing documents in collection such that they work with plugin version A', (done) ->
         MigrationModel.migrateToA (err) =>
           assert.equal err, null
-          OriginalModel.findById @docId, (err, migratedDoc1) =>
+          nodeify OriginalModel.findById(@docId), (err, migratedDoc1) =>
             assert.equal err, null, 'There should be no authentication error after migration'
             assert.propertyVal migratedDoc1, 'text', 'Unencrypted text'
             assert.propertyVal migratedDoc1, 'bool', true
@@ -1996,7 +2008,7 @@ describe 'migrations', ->
             assert.notProperty migratedDoc1, '_ct'
             assert.notProperty migratedDoc1, '_ac'
 
-            OriginalModel.findById @doc2Id, (err, migratedDoc2) =>
+            nodeify OriginalModel.findById(@doc2Id), (err, migratedDoc2) =>
               assert.equal err, null, 'There should be no authentication error after migration'
               assert.propertyVal migratedDoc2, 'text', 'Some other text'
               assert.propertyVal migratedDoc2, 'bool', false
@@ -2028,15 +2040,15 @@ describe 'migrations', ->
           bool: false
           num: 33
 
-        PreviouslyUnencryptedModel.collection.insert [plainDoc, plainDoc2], (err, raw) =>
+        nodeify PreviouslyUnencryptedModel.collection.insertMany([plainDoc, plainDoc2]), (err) =>
           assert.equal err, null
-          docs = raw.ops || raw.insertedIds
+          docs = [plainDoc, plainDoc2] # the driver sets _id on the inserted docs
           @docId = docs[0]._id
           @doc2Id = docs[1]._id
           done()
 
       after (done) ->
-        PreviouslyUnencryptedModel.remove {}, (err) ->
+        nodeify PreviouslyUnencryptedModel.deleteMany({}), (err) ->
           assert.equal err, null
           done()
         return
@@ -2054,7 +2066,7 @@ describe 'migrations', ->
             collectionId: 'FormerlyPlain'
           PreviouslyUnencryptedModelMigrated = mongoose.model 'FormerlyPlain2', PreviouslyUnencryptedSchemaMigrated, 'formerlyplains'
 
-          PreviouslyUnencryptedModelMigrated.findById(@docId).lean().exec (err, migratedDoc) =>
+          nodeify PreviouslyUnencryptedModelMigrated.findById(@docId).lean().exec(), (err, migratedDoc) =>
             assert.equal err, null
             assert.notProperty migratedDoc, 'text', 'Should be encrypted in db after migration'
             assert.notProperty migratedDoc, 'bool'
@@ -2062,15 +2074,15 @@ describe 'migrations', ->
             assert.property migratedDoc, '_ct', 'Should have ciphertext in raw db after migration'
 
 
-            PreviouslyUnencryptedModelMigrated.findById @docId, (err, migratedDoc) =>
+            nodeify PreviouslyUnencryptedModelMigrated.findById(@docId), (err, migratedDoc) =>
               assert.equal err, null, 'There should be no authentication error after migrated'
               assert.propertyVal migratedDoc, 'text', 'Plain'
               assert.propertyVal migratedDoc, 'bool', true
 
-              migratedDoc.save (err) =>
+              nodeify migratedDoc.save(), (err) =>
                 assert.equal err, null
 
-                PreviouslyUnencryptedModelMigrated.findById(@docId).lean().exec (err, migratedDoc) =>
+                nodeify PreviouslyUnencryptedModelMigrated.findById(@docId).lean().exec(), (err, migratedDoc) =>
                   assert.equal err, null
                   assert.notProperty migratedDoc, 'text', 'Should be encrypted in raw db after saved'
                   assert.notProperty migratedDoc, 'bool'
@@ -2126,14 +2138,14 @@ describe 'migrations', ->
             { _ct: bufferEncryptedWithOldVersion2, _id: new mongoose.Types.ObjectId() }
            ]
 
-        @OriginalParentModel.collection.insert [docWithChildrenFromOldVersion], (err, raw) =>
+        nodeify @OriginalParentModel.collection.insertMany([docWithChildrenFromOldVersion]), (err) =>
           assert.equal err, null
-          docs = raw.ops || raw.insertedIds
+          docs = [docWithChildrenFromOldVersion] # the driver sets _id on the inserted docs
           @docId = docs[0]._id
           done()
 
       after (done) ->
-        @OriginalParentModel.remove {}, (err) ->
+        nodeify @OriginalParentModel.deleteMany({}), (err) ->
           assert.equal err, null
           done()
         return
@@ -2142,7 +2154,7 @@ describe 'migrations', ->
       it.skip 'migration definitely needed', (done) ->
         # This test is ok to skip because it doesn't test functionality, it just confirms that the migration is needed
         # And it (correctly) causes errors to be logged to the console, which could be misleading
-        @OriginalParentModel.findById @docId, (err, doc) ->
+        nodeify @OriginalParentModel.findById(@docId), (err, doc) ->
           assert.equal err, null, 'When error in subdoc pre init hook, swallowed by mongoose'
           assert.isArray doc.children
           assert.lengthOf doc.children, 0, 'Children have errors in pre-init and so are no hydrated'
@@ -2151,7 +2163,7 @@ describe 'migrations', ->
         @MigrationParentModel.migrateSubDocsToA 'children', (err) =>
           assert.equal err, null
 
-          @OriginalParentModel.findById @docId, (err, migratedDoc) =>
+          nodeify @OriginalParentModel.findById(@docId), (err, migratedDoc) =>
             assert.equal err, null
             assert.isArray migratedDoc.children
             assert.lengthOf migratedDoc.children, 2
@@ -2184,15 +2196,15 @@ describe 'migrations', ->
         bool: false
         num: 33
 
-      UnsignedModel.collection.insert [plainDoc, plainDoc2], (err, raw) =>
+      nodeify UnsignedModel.collection.insertMany([plainDoc, plainDoc2]), (err) =>
         assert.equal err, null
-        docs = raw.ops || raw.insertedIds
+        docs = [plainDoc, plainDoc2] # the driver sets _id on the inserted docs
         @docId = docs[0]._id
         @doc2Id = docs[1]._id
         done()
 
     after (done) ->
-      UnsignedModel.remove {}, (err) ->
+      nodeify UnsignedModel.deleteMany({}), (err) ->
         assert.equal err, null
         done()
       return
@@ -2207,7 +2219,7 @@ describe 'migrations', ->
           signingKey: signingKey,
           _suppressDuplicatePluginError: true # to allow for this test
 
-        UnsignedModel.findById @docId, (err, signedDoc) =>
+        nodeify UnsignedModel.findById(@docId), (err, signedDoc) =>
           assert.equal err, null, 'There should be no authentication error after signing'
           assert.propertyVal signedDoc, 'text', 'Plain'
           assert.propertyVal signedDoc, 'bool', true
