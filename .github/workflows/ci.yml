@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches: [master, 'claude/**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Node ${{ matrix.node }} / Mongoose ${{ matrix.mongoose }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20, 22, 24]
+        mongoose: [5, 6]
+        include:
+          # Run each Mongoose major against a MongoDB server version it supports.
+          - mongoose: 5
+            mongodb: '5.0'
+          - mongoose: 6
+            mongodb: '6.0'
+        # Mongoose 7+ is not in the matrix yet: test/encrypt.coffee still uses
+        # callback APIs (save(cb), find(cb), remove(cb)) that Mongoose 7 removed.
+        # Add 7, 8 and 9 once the suite is ported to promises.
+    services:
+      mongodb:
+        image: mongo:${{ matrix.mongodb }}
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongo --quiet --eval 'db.runCommand({ ping: 1 })' || mongosh --quiet --eval 'db.runCommand({ ping: 1 })'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - name: Install Mongoose ${{ matrix.mongoose }}
+        run: npm install --no-save mongoose@${{ matrix.mongoose }}
+      - name: Show installed Mongoose version
+        run: node -p "require('mongoose/package.json').version"
+      - run: npm test
