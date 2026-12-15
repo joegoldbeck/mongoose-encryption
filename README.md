@@ -2,7 +2,7 @@ mongoose-encryption
 ==================
 
 [![npm version](https://badge.fury.io/js/mongoose-encryption.svg)](https://badge.fury.io/js/mongoose-encryption)
-[![Build Status](https://travis-ci.com/joegoldbeck/mongoose-encryption.svg?branch=master)](https://travis-ci.com/joegoldbeck/mongoose-encryption)
+[![CI](https://github.com/joegoldbeck/mongoose-encryption/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/joegoldbeck/mongoose-encryption/actions/workflows/ci.yml)
 [![GitHub license](https://img.shields.io/github/license/joegoldbeck/mongoose-encryption.svg)](https://github.com/joegoldbeck/mongoose-encryption/blob/master/LICENSE)
 
 Simple encryption and authentication for mongoose documents. Relies on the Node `crypto` module. Encryption and decryption happen transparently during save and find. Rather than encrypting fields individually, this plugin takes advantage of the BSON nature of mongoDB documents to encrypt multiple fields at once.
