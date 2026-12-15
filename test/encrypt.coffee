@@ -1,5 +1,5 @@
 mongoose = require 'mongoose'
-bufferEqual = require 'buffer-equal-constant-time'
+bufferEqual = require('../lib/util/crypto-util.js').timingSafeEqual
 sinon = require 'sinon'
 chai = require 'chai'
 assert = chai.assert
@@ -107,7 +107,7 @@ describe 'new EncryptedModel', ->
 
 describe 'document.save()', ->
   before ->
-    @sandbox = sinon.sandbox.create()
+    @sandbox = sinon.createSandbox()
     @sandbox.spy BasicEncryptedModel.prototype, 'sign'
     @sandbox.spy BasicEncryptedModel.prototype, 'encrypt'
     @sandbox.spy BasicEncryptedModel.prototype, 'decryptSync'
@@ -116,9 +116,9 @@ describe 'document.save()', ->
     @sandbox.restore()
 
   beforeEach (done) ->
-    BasicEncryptedModel.prototype.sign.reset()
-    BasicEncryptedModel.prototype.encrypt.reset()
-    BasicEncryptedModel.prototype.decryptSync.reset()
+    BasicEncryptedModel.prototype.sign.resetHistory()
+    BasicEncryptedModel.prototype.encrypt.resetHistory()
+    BasicEncryptedModel.prototype.decryptSync.resetHistory()
 
     @simpleTestDoc2 = new BasicEncryptedModel
       text: 'Unencrypted text'
@@ -497,7 +497,7 @@ describe 'EncryptedModel.find()', ->
   simpleTestDoc3 = null
 
   before (done) ->
-    @sandbox = sinon.sandbox.create()
+    @sandbox = sinon.createSandbox()
     @sandbox.spy BasicEncryptedModel.prototype, 'authenticateSync'
     @sandbox.spy BasicEncryptedModel.prototype, 'decryptSync'
     simpleTestDoc3 = new BasicEncryptedModel
@@ -514,8 +514,8 @@ describe 'EncryptedModel.find()', ->
       done()
 
   beforeEach ->
-    BasicEncryptedModel.prototype.authenticateSync.reset()
-    BasicEncryptedModel.prototype.decryptSync.reset()
+    BasicEncryptedModel.prototype.authenticateSync.resetHistory()
+    BasicEncryptedModel.prototype.decryptSync.resetHistory()
 
   after (done) ->
     @sandbox.restore()
@@ -1421,7 +1421,7 @@ describe 'Array EmbeddedDocument', ->
           @invalidate 'text', 'invalid', this.text
           next()
 
-      @sandbox = sinon.sandbox.create()
+      @sandbox = sinon.createSandbox()
       @sandbox.stub console, 'warn'
       @sandbox.spy @ParentModelSchema, 'post'
 

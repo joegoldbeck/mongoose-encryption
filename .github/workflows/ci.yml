@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        node: [20, 22, 24]
+        node: [22, 24, 26]
         mongoose: [5, 6, 7, 8, 9]
         include:
           # Run each Mongoose major against a MongoDB server version it supports.
