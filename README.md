@@ -30,6 +30,10 @@ Read the [Security Notes](#security-notes) below
 
 `npm install mongoose-encryption`
 
+Supports Mongoose 5 through 9 on Node 22 and later. CI tests every Mongoose major from 5 to 9 on Node 22, 24 and 26.
+
+If you are starting a new project, also consider MongoDB's built-in [client-side field level encryption](https://mongoosejs.com/docs/field-level-encryption.html), which Mongoose supports natively from 8.15. It needs a key vault and KMS setup, but it supports queries on encrypted fields.
+
 
 ## Usage
 Generate and store keys separately. They should probably live in environment variables, but be sure not to lose them. You can either use a single `secret` string of any length; or a pair of base64 strings (a 32-byte `encryptionKey` and a 64-byte `signingKey`).
@@ -157,12 +161,10 @@ The need for `encrypt.encryptedChildren` arises because of the order of middlewa
 By default, documents are decrypted after they are saved to the database, so that you can continue to work with them transparently.
 ```
 joe = new User ({ name: 'Joe', age: 42 });
-joe.save(function(err){ // encrypted when sent to the database
-                        // decrypted in the callback
-  console.log(joe.name); // Joe
-  console.log(joe.age); // 42
-  console.log(joe._ct); // undefined
-});
+await joe.save(); // encrypted when sent to the database, decrypted again afterwards
+console.log(joe.name); // Joe
+console.log(joe.age); // 42
+console.log(joe._ct); // undefined
 
 ```
 You can turn off this behavior, and slightly improve performance, using the `decryptPostSave` option.
@@ -170,11 +172,10 @@ You can turn off this behavior, and slightly improve performance, using the `dec
 userSchema.plugin(encrypt, { ..., decryptPostSave: false });
 ...
 joe = new User ({ name: 'Joe', age: 42 });
-joe.save(function(err){
-  console.log(joe.name); // undefined
-  console.log(joe.age); // undefined
-  console.log(joe._ct); // <Buffer 61 41 55 62 33 ...
-});
+await joe.save();
+console.log(joe.name); // undefined
+console.log(joe.age); // undefined
+console.log(joe._ct); // <Buffer 61 41 55 62 33 ...
 ```
 
 ### Secret String Instead of Two Keys
@@ -240,6 +241,14 @@ joe.sign(function(err){
   });
 });
 ```
+Called without a callback, `encrypt`, `decrypt`, `sign` and `authenticate` return a Promise instead:
+```
+await joe.encrypt();
+await joe.decrypt();
+await joe.sign();
+await joe.authenticate(); // rejects if authentication fails
+```
+
 There are also `decryptSync` and `authenticateSync` functions, which execute synchronously and throw if an error is hit.
 
 

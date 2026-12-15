@@ -1,7 +1,7 @@
 {
   "name": "mongoose-encryption",
   "description": "Simple encryption and authentication plugin for Mongoose",
-  "version": "2.1.2",
+  "version": "2.2.0",
   "author": {
     "name": "Joe Goldbeck"
   },
@@ -18,6 +18,12 @@
   ],
   "main": "./index.js",
   "types": "./types/index.d.ts",
+  "files": [
+    "index.js",
+    "lib",
+    "types",
+    "CHANGELOG.md"
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/joegoldbeck/mongoose-encryption.git"
