@@ -1,11 +1,17 @@
 # Release Notes
 
-## Unreleased
-- Mongoose 9 support: `pre('save')` no longer relies on the removed `next()` callback
-- `encrypt`, `decrypt`, `sign`, `authenticate` return a Promise when called without a callback (callback form unchanged)
-- `migrations` statics (`migrateToA`, `migrateSubDocsToA`, `signAll`) work on Mongoose >= 7 (callback-based `find`/`save` were removed there); callback remains optional
-- Replace deprecated `Buffer()` constructor with `Buffer.from` / `Buffer.alloc` #129
-- Add promise-based test suite (`npm run test:promise-api`)
+## v2.2.0
+2026-12-15
+- Mongoose 7, 8 and 9 support. The `pre('save')` hook no longer relies on the `next()` callback that Mongoose 9 removed #130 #131 (thanks @BrandonCopley)
+- `encrypt`, `decrypt`, `sign` and `authenticate` return a Promise when called without a callback. The callback form is unchanged
+- Migration statics (`migrateToA`, `migrateSubDocsToA`, `signAll`) work on Mongoose 7 and later, and return a Promise when called without a callback #128
+- Fix: loading the plugin threw on Node 25 and later, because `buffer-equal-constant-time` relied on the removed `SlowBuffer`. Authentication codes are now compared with `crypto.timingSafeEqual`
+- Fix: an encrypted field inside a single nested subdocument no longer makes Mongoose recast the whole subdocument on every save #132 (thanks @mycarrysun)
+- Replace the deprecated `Buffer()` constructor #129
+- Dependencies: remove `async` and `buffer-equal-constant-time`; update `semver` to 7, `mpath` to 0.9, `underscore` to 1.13.8 and `json-stable-stringify` to 1.3. `npm audit` reports no vulnerabilities in runtime dependencies
+- Require Node 22 or later (`engines`). Node 20 is end-of-life
+- The npm package now contains only the library, types, README, LICENSE and CHANGELOG (no tests or CI config)
+- CI moved from Travis to GitHub Actions, testing Mongoose 5 to 9 on Node 22, 24 and 26. Releases are published from GitHub Actions with npm provenance
 
 ## v2.1.2
 2021-11-16
