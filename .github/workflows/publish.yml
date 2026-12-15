@@ -1,0 +1,80 @@
+name: Publish to npm
+
+# Publishes the package to npm when a GitHub release is published.
+#
+# Uses npm trusted publishing (OIDC): no npm token is stored in this repo.
+# npmjs.com must list this repository and this workflow file (publish.yml)
+# as a Trusted Publisher for the mongoose-encryption package.
+# Docs: https://docs.npmjs.com/trusted-publishers
+#
+# To release: bump "version" in package.json on master (e.g. `npm version minor`),
+# push the commit and tag, then create a GitHub release for that tag (e.g. v2.2.0).
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: npm-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # lets npm exchange a GitHub OIDC token for a short-lived publish token
+    services:
+      mongodb:
+        # Matches the Mongoose 6 pinned in package-lock.json.
+        image: mongo:6.0
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.runCommand({ ping: 1 })'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          # No dependency cache for release builds.
+
+      - name: Ensure npm supports trusted publishing (>= 11.5.1)
+        run: |
+          npm --version
+          node -e "const [a,b,c]=process.argv[1].split('.').map(Number); process.exit(a>11||(a===11&&(b>5||(b===5&&c>=1)))?0:1)" "$(npm --version)" \
+            || npm install -g npm@^11.5.1
+          npm --version
+
+      - name: Check release tag matches package.json version
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          PKG_VERSION="$(node -p "require('./package.json').version")"
+          if [ "${TAG#v}" != "$PKG_VERSION" ]; then
+            echo "::error::Release tag '$TAG' does not match package.json version '$PKG_VERSION'."
+            exit 1
+          fi
+
+      - run: npm ci
+      - run: npm test
+
+      # Prereleases (e.g. v2.2.0-beta.1, or a release marked "pre-release" on GitHub)
+      # go to the "next" dist-tag so they don't become "latest".
+      - name: Publish
+        env:
+          PRERELEASE: ${{ github.event.release.prerelease }}
+        run: |
+          if [ "$PRERELEASE" = "true" ] || node -p "require('./package.json').version" | grep -q -- '-'; then
+            npm publish --provenance --access public --tag next
+          else
+            npm publish --provenance --access public
+          fi
