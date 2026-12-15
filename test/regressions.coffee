@@ -172,6 +172,35 @@ describe 'changing encryptedFields keeps existing data (#83, #77, #68)', ->
     assert.equal again.content, 'C'
     assert.equal again.title, 'T2'
 
+  it 'a field inside a Mixed path added to encryptedFields is encrypted and kept', ->
+    mixedDef = { title: String, mix: mongoose.Schema.Types.Mixed }
+    Before = makeModel collection, mixedDef, encryptedFields: ['title']
+    After = makeModel collection, mixedDef, encryptedFields: ['title', 'mix.k1']
+    doc = await Before.create title: 'T', mix: { k1: 'one', k2: 'two' }
+    found = await After.findById doc._id
+    assert.deepEqual found.mix, { k1: 'one', k2: 'two' }
+    await found.save()
+    raw = await rawFind After, doc._id
+    assert.deepEqual raw.mix, { k2: 'two' }, 'mix.k1 must not stay in cleartext'
+    again = await After.findById doc._id
+    assert.deepEqual again.mix, { k1: 'one', k2: 'two' }
+
+  it 'a subdocument encrypted whole after some of its fields were encrypted keeps every field', ->
+    SubSchema = mongoose.Schema({ p: String, q: String }, { _id: false })
+    subDef = { title: String, sub: SubSchema }
+    Before = makeModel collection, subDef, encryptedFields: ['sub.p']
+    After = makeModel collection, subDef, encryptedFields: ['sub']
+    doc = await Before.create title: 'T', sub: { p: 'P', q: 'Q' }
+    found = await After.findById doc._id
+    assert.equal found.sub.p, 'P'
+    assert.equal found.sub.q, 'Q'
+    await found.save()
+    raw = await rawFind After, doc._id
+    assert.notProperty raw, 'sub'
+    again = await After.findById doc._id
+    assert.equal again.sub.p, 'P'
+    assert.equal again.sub.q, 'Q'
+
   it 'the encrypted value wins over a cleartext value written around the plugin, as before', ->
     Model = makeModel collection, schemaDef, encryptedFields: ['title', 'content']
     doc = await Model.create title: 'T', content: 'C'
