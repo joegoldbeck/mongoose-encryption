@@ -17,16 +17,19 @@ jobs:
       fail-fast: false
       matrix:
         node: [20, 22, 24]
-        mongoose: [5, 6]
+        mongoose: [5, 6, 7, 8, 9]
         include:
           # Run each Mongoose major against a MongoDB server version it supports.
           - mongoose: 5
             mongodb: '5.0'
           - mongoose: 6
             mongodb: '6.0'
-        # Mongoose 7+ is not in the matrix yet: test/encrypt.coffee still uses
-        # callback APIs (save(cb), find(cb), remove(cb)) that Mongoose 7 removed.
-        # Add 7, 8 and 9 once the suite is ported to promises.
+          - mongoose: 7
+            mongodb: '7.0'
+          - mongoose: 8
+            mongodb: '8.0'
+          - mongoose: 9
+            mongodb: '8.0'
     services:
       mongodb:
         image: mongo:${{ matrix.mongodb }}
