@@ -26,12 +26,6 @@ During `save`, documents are encrypted and then signed. During `find`, documents
 
 Read the [Security Notes](#security-notes) below
 
-## Installation
-
-`npm install mongoose-encryption`
-
-Supports Mongoose 5 through 9 on Node 22 and later. CI tests every Mongoose major from 5 to 9 on Node 22, 24 and 26.
-
 ### Should You Use This?
 
 MongoDB has its own encryption: [CSFLE and Queryable Encryption](https://www.mongodb.com/docs/manual/core/queryable-encryption/), which Mongoose supports natively from 8.15 ([docs](https://mongoosejs.com/docs/field-level-encryption.html)). Prefer it if you are on MongoDB Atlas or Enterprise, need to query encrypted fields, or want keys in a KMS. It needs a replica set, a key vault and a KMS.
@@ -39,6 +33,13 @@ MongoDB has its own encryption: [CSFLE and Queryable Encryption](https://www.mon
 Use mongoose-encryption if you run MongoDB Community or a standalone server, or want a single secret and no extra infrastructure. It is in maintenance mode: it is kept working with new Node and Mongoose releases and gets bug fixes, but no new features are planned.
 
 This library does not currently provide a paved migration path to native encryption.
+
+
+## Installation
+
+`npm install mongoose-encryption`
+
+Supports Mongoose 5 through 9 on Node 22 and later. CI tests every Mongoose major from 5 to 9 on Node 22, 24 and 26.
 
 
 ## Usage
