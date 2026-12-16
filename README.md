@@ -345,6 +345,7 @@ Disadvantages:
 - Additionally, store your encryption key offline somewhere safe. If you lose it, there is no way to retrieve your encrypted data.
 - Encrypting passwords is no substitute for appropriately hashing them. [bcrypt](https://github.com/ncb000gt/node.bcrypt.js) is one great option. Once you've already hashed the password, you may as well encrypt it too. Defense in depth, as they say. Just add the mongoose-encryption plugin to the schema after any hashing middleware.
 - If an attacker gains access to your application server, they likely have access to both the database and the key. At that point, neither encryption nor authentication do you any good.
+- Only symmetric primitives are used (AES-256-CBC and HMAC-SHA-512), which are considered resistant to known quantum attacks.
 
 
 ## How to Run Unit Tests
