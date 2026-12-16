@@ -2,9 +2,7 @@
 # The connection is opened by encrypt.coffee, which mocha loads first.
 
 mongoose = require 'mongoose'
-sinon = require 'sinon'
 chai = require 'chai'
-semver = require 'semver'
 assert = chai.assert
 
 encrypt = require '../index.js'
@@ -13,7 +11,6 @@ encryptionKey = 'CwBDwGUwoM5YzBmzwWPSI+KjBKvWHaablbrEiDYh43Q='
 signingKey = 'dLBm74RU4NW3e2i3QSifZDNXIXBd54yr7mZp0LKugVUa1X1UP9qoxoa3xfA7Ea4kdVL+JsPg9boGfREbPCb+kw=='
 keys = { encryptionKey, signingKey }
 
-mongooseMajor = semver.major(mongoose.version)
 
 # Build a model over a shared collection, so a test can read the same documents with different plugin options,
 # the way an app does after its options change between deploys.
@@ -344,8 +341,6 @@ describe 'immutable encrypted field after save (#95)', ->
   afterEach -> mongoose.connection.collection(collection).deleteMany({})
 
   it 'is decrypted after save', ->
-    # Mongoose 5 has no way to overwrite an immutable path, so the field is only available after a find there
-    return @skip() if mongooseMajor < 6
     Model = makeModel collection, { code: { type: String, immutable: true }, other: String }, {}
     doc = new Model code: 'X', other: 'O'
     await doc.save()
@@ -425,23 +420,17 @@ describe 'post-save decrypt does not mark fields modified (#100)', ->
     doc.decryptSync()
     assert.isTrue doc.isModified('a')
 
-describe 'configuration warnings (#123, #118)', ->
-  beforeEach -> @warn = sinon.stub console, 'warn'
-  afterEach -> @warn.restore()
-
-  it 'warns when encryptedFields goes through an array of subdocuments', ->
+describe 'configuration errors (#123, #118)', ->
+  it 'throws when encryptedFields goes through an array of subdocuments', ->
     schema = mongoose.Schema
       phoneNumbers: [{ number: String, location: String }]
-    schema.plugin encrypt, Object.assign({}, keys, collectionId: 'w1', encryptedFields: ['phoneNumbers.number'])
-    assert.isTrue @warn.calledOnce
-    assert.include @warn.firstCall.args[0], 'phoneNumbers.number'
+    assert.throws (-> schema.plugin encrypt, Object.assign({}, keys, collectionId: 'w1', encryptedFields: ['phoneNumbers.number'])), /phoneNumbers\.number/
 
-  it 'warns when encryptedFields goes through an array of primitives', ->
+  it 'throws when encryptedFields goes through an array of primitives', ->
     schema = mongoose.Schema tags: [String]
-    schema.plugin encrypt, Object.assign({}, keys, collectionId: 'w2', encryptedFields: ['tags.0'])
-    assert.isTrue @warn.calledOnce
+    assert.throws (-> schema.plugin encrypt, Object.assign({}, keys, collectionId: 'w2', encryptedFields: ['tags.0'])), /tags\.0/
 
-  it 'does not warn for a nested path, a single nested path or a whole array', ->
+  it 'does not throw for a nested path, a single nested path or a whole array', ->
     Sub = mongoose.Schema x: String
     schema = mongoose.Schema
       nest: { a: String }
@@ -449,23 +438,19 @@ describe 'configuration warnings (#123, #118)', ->
       list: [Sub]
       mix: mongoose.Schema.Types.Mixed
     schema.plugin encrypt, Object.assign({}, keys, collectionId: 'w3', encryptedFields: ['nest.a', 'single.x', 'list', 'mix.y'])
-    assert.isFalse @warn.called
 
-  it 'warns when excludeFromEncryption names a path that is not a schema field', ->
+  it 'throws when excludeFromEncryption names a path that is not a schema field', ->
     Sub = mongoose.Schema x: String, y: String
     schema = mongoose.Schema
       name: String
       single: Sub
-    schema.plugin encrypt, Object.assign({}, keys, collectionId: 'w4', excludeFromEncryption: ['single.x'])
-    assert.isTrue @warn.calledOnce
-    assert.include @warn.firstCall.args[0], 'single.x'
+    assert.throws (-> schema.plugin encrypt, Object.assign({}, keys, collectionId: 'w4', excludeFromEncryption: ['single.x'])), /single\.x/
 
-  it 'does not warn for excluded top-level or nested schema paths', ->
+  it 'does not throw for excluded top-level or nested schema paths', ->
     schema = mongoose.Schema
       name: String
       nest: { a: String, b: String }
     schema.plugin encrypt, Object.assign({}, keys, collectionId: 'w5', excludeFromEncryption: ['name', 'nest.a'])
-    assert.isFalse @warn.called
 
 describe 'documented field list behaviour (#98, #115)', ->
   collection = 'documented_98_115'
@@ -496,51 +481,56 @@ describe 'documented field list behaviour (#98, #115)', ->
 describe 'saving a document loaded without _ct', ->
   collection = 'partial_load_leak'
   schemaDef = { name: String, ssn: String, nest: { a: String, b: String } }
-  beforeEach -> @warn = sinon.stub console, 'warn'
-  afterEach ->
-    @warn.restore()
-    mongoose.connection.collection(collection).deleteMany({})
+  afterEach -> mongoose.connection.collection(collection).deleteMany({})
 
-  it 'warns about a change to an encrypted field, which is stored in cleartext', ->
+  # the save is rejected and the stored document is unchanged
+  expectRejected = (Model, doc, promise, pattern) ->
+    rawBefore = await rawFind Model, doc._id
+    try
+      await promise
+    catch err
+      assert.match err.message, pattern
+      assert.deepEqual (await rawFind Model, doc._id), rawBefore
+      return
+    assert.fail 'save should have been rejected'
+
+  it 'rejects a change to an encrypted field, which would be stored in cleartext', ->
     Model = makeModel collection, schemaDef, encryptedFields: ['ssn', 'nest.a']
     doc = await Model.create name: 'n', ssn: '111', nest: { a: 'A', b: 'B' }
     partial = await Model.findById(doc._id).select('name')
     partial.ssn = '222'
-    await partial.save()
-    assert.isTrue @warn.calledOnce
-    assert.include @warn.firstCall.args[0], 'ssn'
-    assert.include @warn.firstCall.args[0], 'CLEARTEXT'
+    await expectRejected Model, doc, partial.save(), /"ssn".*without _ct/
+    found = await Model.findById doc._id
+    assert.equal found.ssn, '111'
 
-  it 'warns when the parent of an encrypted field is replaced', ->
+  it 'rejects replacing the parent of an encrypted field', ->
     Model = makeModel collection, schemaDef, encryptedFields: ['ssn', 'nest.a']
     doc = await Model.create name: 'n', ssn: '111', nest: { a: 'A', b: 'B' }
     partial = await Model.findById(doc._id).select('name nest')
     partial.nest = { a: 'X', b: 'Y' }
-    await partial.save()
-    assert.isTrue @warn.calledOnce
-    assert.include @warn.firstCall.args[0], 'nest'
+    await expectRejected Model, doc, partial.save(), /"nest/
+    found = await Model.findById doc._id
+    assert.equal found.nest.a, 'A'
 
-  it 'does not warn about a change to an unencrypted field, and keeps the encrypted ones', ->
+  it 'does not reject a change to an unencrypted field, and keeps the encrypted ones', ->
     Model = makeModel collection, schemaDef, encryptedFields: ['ssn', 'nest.a']
     doc = await Model.create name: 'n', ssn: '111', nest: { a: 'A', b: 'B' }
     partial = await Model.findById(doc._id).select('name nest.b')
     partial.name = 'm'
     partial.nest.b = 'C'
     await partial.save()
-    assert.isFalse @warn.called
     found = await Model.findById doc._id
     assert.equal found.name, 'm'
     assert.equal found.nest.b, 'C'
     assert.equal found.ssn, '111'
     assert.equal found.nest.a, 'A'
 
-  it 'does not warn when _ct and _ac are selected, and encrypts the change', ->
+  it 'does not reject when _ct and _ac are selected, and encrypts the change', ->
     Model = makeModel collection, schemaDef, encryptedFields: ['ssn']
     doc = await Model.create name: 'n', ssn: '111'
     partial = await Model.findById(doc._id).select('name _ct _ac')
     partial.ssn = '222'
     await partial.save()
-    assert.isFalse @warn.called
     raw = await rawFind Model, doc._id
     assert.notProperty raw, 'ssn'
     found = await Model.findById doc._id

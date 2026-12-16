@@ -1,0 +1,303 @@
+{
+  "mongooseEncryption": "2.3.0",
+  "mongoose": "9.13.6",
+  "models": {
+    "All": {
+      "raw": [
+        {
+          "_ac": {
+            "$binary": "YcI6nnnuGqCuRsfGI81pD7EVl15OJFk81zZ7gq3TTsxrWyJfaWQiLCJfY3QiXQ=="
+          },
+          "_ct": {
+            "$binary": "YSRy6oG5I7v9CaAWVhxim8X/LknbGljuiSebKkMiDwkyrX0qfuvCXo75jfh446BHLP6nRneRLtz9rBGedA8xw3conLKF7+fNxj/oz/nt3CPy/vhzVopJO8mZFmpGh7Hfm6Mcjo7fj9YEP9GwPHk5VhMw4Yr0O8Y66fCFSf2GwtjPmri/ZZi4A9wKN0JDZl7IimdHCgTYUDG5aSFXnnyhexZR3TBW9oJql7jidhslx9xzBu8WL7tE+7xeNrSbmbCgz9g9eLLsapbmYDLD/58XfnUlTdtlHhn0SE3j7yK8+z6k99rHrzo+DOVw2mi4HXTO5bep4pRt2+ScDoPR6t82UNPPdtxZKGPYVyIj4kHrsN6kME6MFBy3Z/xsAIu6J37RANAL4CmwGfcoBPhK6Jc3t5hMkmWS/1x/+kh431NSIcYQoz4KVgdESs6ujbnjnELwrw=="
+          },
+          "_id": {
+            "$oid": "5f0000000000000000000001"
+          },
+          "idx": "indexed"
+        },
+        {
+          "_ac": {
+            "$binary": "YVteHQSlotM3dc2mmSSK6UxD9Ps51KK8A6PpFB7A0IOYWyJfaWQiLCJfY3QiXQ=="
+          },
+          "_ct": {
+            "$binary": "Yal7/EsHqgrNsirQfqfwPe1FemC1FIVsHN0dchdv1Q1tP1ezI/FKmbGCExMjiziSiAymN7joDH7mo7ifolFN/R71CFrFE9Gm/9Sq8Xro+SPk"
+          },
+          "_id": {
+            "$oid": "5f0000000000000000000002"
+          }
+        },
+        {
+          "_ac": {
+            "$binary": "YQwxdIkOApyOJsL0kSyyymiVu0rC2I+1YJSahZVa2qqhWyJfaWQiLCJfY3QiXQ=="
+          },
+          "_ct": {
+            "$binary": "YQj1Y6k0EqprI9ZAPTXqVfKUqxrdn9sigIRrfJ7le/JsQOBunFAMhaX7MEsZkK7u8vRSD3SKsiNSb4BHcE0YfRDV6gPZb4IRCM+8DX8hbywu"
+          },
+          "_id": {
+            "$oid": "5f0000000000000000000003"
+          }
+        },
+        {
+          "_ac": {
+            "$binary": "YQQOWntPRN+X6HbJ23LFDWksanm8KG3tS8RtkxAuhEPHWyJfaWQiLCJfY3QiXQ=="
+          },
+          "_ct": {
+            "$binary": "YYf2RT9oqugwmejFZ70+SgNN/jkLVGSLHfLWRc1xlMEBv6AfucfIz670GJX2AR02Ifdn2zYy1WhsZD5YZ4FuGdntRvWVm+O6HlgxzwVCUpWytuUGhw0sIGp9MwpS4Eqr2EtuvSCdZhr04rCp1RPS5dCpPYmvR16lbv9EWdPxVbBj"
+          },
+          "_id": {
+            "$oid": "5f0000000000000000000004"
+          }
+        }
+      ],
+      "view": [
+        {
+          "_id": {
+            "$oid": "5f0000000000000000000001"
+          },
+          "arr": [
+            "a",
+            "b"
+          ],
+          "bool": true,
+          "buf": {
+            "$binary": "YmluYXJ5IGRhdGE="
+          },
+          "date": {
+            "$date": "2024-02-29T12:34:56.789Z"
+          },
+          "deep": {
+            "x": {
+              "y": 3
+            }
+          },
+          "idx": "indexed",
+          "mix": {
+            "any": [
+              "thing",
+              1,
+              {
+                "deep": true
+              }
+            ]
+          },
+          "nest": {
+            "a": "A",
+            "b": 2
+          },
+          "nul": null,
+          "num": 42.5,
+          "oid": {
+            "$oid": "5f00000000000000000000aa"
+          },
+          "text": "hello"
+        },
+        {
+          "_id": {
+            "$oid": "5f0000000000000000000002"
+          },
+          "arr": [],
+          "text": "only text"
+        },
+        {
+          "_id": {
+            "$oid": "5f0000000000000000000003"
+          },
+          "arr": [],
+          "bool": false,
+          "num": 0,
+          "text": ""
+        },
+        {
+          "_id": {
+            "$oid": "5f0000000000000000000004"
+          },
+          "arr": [],
+          "nest": {
+            "a": "only a"
+          },
+          "text": "unicode ✓ 日本語 \"quotes\" \\ backslash"
+        }
+      ]
+    },
+    "Partial": {
+      "raw": [
+        {
+          "_ac": {
+            "$binary": "YTR18SUbnyXziYuPIEz1DXoWHzndUownejZtZ7DYpUqeWyJwbGFpbiIsIl9pZCIsIl9jdCJd"
+          },
+          "_ct": {
+            "$binary": "YevqKn9MAB4gQZG9XhaC6MTyfiA/zdns0K3wtgPOB67S+72oXiZfHa3KISDLUIhtWAv+jg7Gdart0Mjl6fqlSKf2fFE4n8rLziJf+QzRBiqzDJ/AqU90kF2NJoJEjtEuHA=="
+          },
+          "_id": {
+            "$oid": "5f0000000000000000000011"
+          },
+          "nest": {
+            "b": "B"
+          },
+          "plain": "p"
+        },
+        {
+          "_ac": {
+            "$binary": "YYDz4tzjmAgpByw5OAoVOjbdHEWoIwavk4Wn1jyKVSwnWyJwbGFpbiIsIl9pZCIsIl9jdCJd"
+          },
+          "_ct": {
+            "$binary": "YXqthCDtcqqZQS9d8pCxzT5MSvIq0g7zzNvK7+syPdJIHVdQ0Qi4pIaKkvhiTsFqcA=="
+          },
+          "_id": {
+            "$oid": "5f0000000000000000000012"
+          },
+          "plain": "just plain"
+        }
+      ],
+      "view": [
+        {
+          "_id": {
+            "$oid": "5f0000000000000000000011"
+          },
+          "nest": {
+            "a": "A",
+            "b": "B"
+          },
+          "plain": "p",
+          "secretText": "s",
+          "tags": [
+            "x",
+            "y"
+          ]
+        },
+        {
+          "_id": {
+            "$oid": "5f0000000000000000000012"
+          },
+          "plain": "just plain",
+          "tags": []
+        }
+      ]
+    },
+    "Parent": {
+      "raw": [
+        {
+          "_id": {
+            "$oid": "5f0000000000000000000021"
+          },
+          "children": [
+            {
+              "_ct": {
+                "$binary": "Ybfoj1rR5Mz3JrRB0Mp1CvM78UPRH8chnw404AKwOYjPZB9w+V90XfKLQKNQHW4KNYYi+qnM+LsMa4WwFG1yVVA="
+              },
+              "_id": {
+                "$oid": "5f0000000000000000000022"
+              },
+              "label": "one"
+            },
+            {
+              "_ct": {
+                "$binary": "YWXPodCxrnbpFqjqhNb9Mv8DmsiuLn95brN/giuG7r7AIwZdPIpmylOfnpti9Yv+hq0kcYpoA0YG5D6SSzt26XY="
+              },
+              "_id": {
+                "$oid": "5f0000000000000000000023"
+              },
+              "label": "two"
+            }
+          ],
+          "name": "parent",
+          "only": {
+            "_ct": {
+              "$binary": "Yb5tbXwjnUOlF3hDRHPXIefpL07yJpyJI72T2j7EPcRAmZWO5UTVqA3ZFvGeuyWyQzV1xDnZ4N9pZC+W2iuVSJg="
+            },
+            "_id": {
+              "$oid": "5f0000000000000000000024"
+            },
+            "label": "solo"
+          }
+        },
+        {
+          "_id": {
+            "$oid": "5f0000000000000000000025"
+          },
+          "children": [],
+          "name": "no children"
+        }
+      ],
+      "view": [
+        {
+          "_id": {
+            "$oid": "5f0000000000000000000021"
+          },
+          "children": [
+            {
+              "_id": {
+                "$oid": "5f0000000000000000000022"
+              },
+              "label": "one",
+              "secretText": "c1"
+            },
+            {
+              "_id": {
+                "$oid": "5f0000000000000000000023"
+              },
+              "label": "two",
+              "secretText": "c2"
+            }
+          ],
+          "name": "parent",
+          "only": {
+            "_id": {
+              "$oid": "5f0000000000000000000024"
+            },
+            "label": "solo",
+            "secretText": "single"
+          }
+        },
+        {
+          "_id": {
+            "$oid": "5f0000000000000000000025"
+          },
+          "children": [],
+          "name": "no children"
+        }
+      ]
+    },
+    "List": {
+      "raw": [
+        {
+          "_ac": {
+            "$binary": "YZNCNlT8xsI/OchrGh8FxKb/xAARDgnJxKUTZufhII5AWyJfaWQiLCJfY3QiXQ=="
+          },
+          "_ct": {
+            "$binary": "YXy2neG94ITAi6puTkAu36xTaGzqRuUGXKK6PwvhAXtCD/CSFcO6jJ9Q2I7GXmv+aUleHkQM8soC3iAQ2Ph8zSD1dRHv/w9prfUtv22mBJOkB35+36PhAT7GV1Qt+9cZmnDDVAUyp5DamxJlKY8e6FyB17OPVuq4YDCXgdgvl8pTIM7nDHMhSe+PZHZPwxWLmp+6kqQE0Va9f5CHYAN3Oa4="
+          },
+          "_id": {
+            "$oid": "5f0000000000000000000031"
+          },
+          "name": "list"
+        }
+      ],
+      "view": [
+        {
+          "_id": {
+            "$oid": "5f0000000000000000000031"
+          },
+          "items": [
+            {
+              "_id": {
+                "$oid": "5f0000000000000000000032"
+              },
+              "n": 1,
+              "text": "i1"
+            },
+            {
+              "_id": {
+                "$oid": "5f0000000000000000000033"
+              },
+              "n": 2,
+              "text": "i2"
+            }
+          ],
+          "name": "list"
+        }
+      ]
+    }
+  }
+}

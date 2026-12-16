@@ -1,5 +1,14 @@
 # Release Notes
 
+## v3.0.0
+Unreleased
+
+Breaking changes. Upgrade to 2.3.0 first and fix any warnings it logs; then 3.0.0 behaves the same for your data.
+- Require Mongoose 7 or later. Use mongoose-encryption 2.x with Mongoose 5 or 6. Documents written on Mongoose 5 or 6 by any earlier version are read without changes
+- Saving a document loaded without `_ct` that changes an encrypted field now rejects with an error, instead of storing the change in cleartext (a warning in 2.3.0)
+- An `encryptedFields` entry that goes through an array #123, or an `excludeFromEncryption` entry that is not a schema path #118, now throws when the plugin is added, instead of leaving the data unencrypted or encrypted against the setting (warnings in 2.3.0)
+- Tests: documents written by 2.3.0 on Mongoose 7 and 9 are read and re-saved without loss; round trips with 2.3.0 and 2.2.0 check that downgrading is safe
+
 ## v2.3.0
 2026-12-16
 - Fix: changing which fields are encrypted no longer loses data. A field removed from `encryptedFields` (or newly excluded) used to read as `undefined` and be erased on the next save, and `encryptedFields: []` erased every encrypted field. Every field found in `_ct` is now restored, and a field that is no longer encrypted is written in cleartext on the next save #83 #77 (builds on #110 and on #116, thanks @jenyatra)
