@@ -32,7 +32,11 @@ Read the [Security Notes](#security-notes) below
 
 Supports Mongoose 5 through 9 on Node 22 and later. CI tests every Mongoose major from 5 to 9 on Node 22, 24 and 26.
 
-If you are starting a new project, also consider MongoDB's built-in [client-side field level encryption](https://mongoosejs.com/docs/field-level-encryption.html), which Mongoose supports natively from 8.15. It needs a key vault and KMS setup, but it supports queries on encrypted fields.
+### Should You Use This?
+
+MongoDB has its own encryption: [CSFLE and Queryable Encryption](https://www.mongodb.com/docs/manual/core/queryable-encryption/), which Mongoose supports natively from 8.15 ([docs](https://mongoosejs.com/docs/field-level-encryption.html)). Prefer it if you are on MongoDB Atlas or Enterprise, need to query encrypted fields, or want keys in a KMS. It needs a replica set, a key vault and a KMS.
+
+Use mongoose-encryption if you run MongoDB Community or a standalone server, or want a single secret and no extra infrastructure. It is in maintenance mode: it is kept working with new Node and Mongoose releases and gets bug fixes, but no new features are planned.
 
 
 ## Usage
@@ -257,6 +261,22 @@ await joe.authenticate(); // rejects if authentication fails
 
 There are also `decryptSync` and `authenticateSync` functions, which execute synchronously and throw if an error is hit.
 
+
+## Moving to MongoDB's Native Encryption
+
+Copy each collection rather than decrypting it in place, so the data is never stored in cleartext. Back up first, and try it on a copy of your data.
+
+1. Set up native encryption and a copy of your schema without this plugin, as in the [Mongoose docs](https://mongoosejs.com/docs/field-level-encryption.html).
+2. Read every document through a model with this plugin, which decrypts it, and save it through a model on a connection with native encryption, into a new collection:
+   ```
+   for await (const doc of LegacyUser.find()) {
+     const data = doc.toObject();
+     delete data._ct;
+     delete data._ac;
+     await NativeUser.create(data); // NativeUser writes to the new collection
+   }
+   ```
+3. Check the new collection, then switch your application to it.
 
 ## Getting Started with an Existing Collection
 If you are using mongoose-encryption on an empty collection, you can immediately begin to use it as above. To use it on an existing collection, you'll need to either run a migration or use less secure options.
