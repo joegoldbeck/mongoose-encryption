@@ -1,7 +1,7 @@
 mongoose-encryption
 ==================
 
-[![npm version](https://badge.fury.io/js/mongoose-encryption.svg)](https://badge.fury.io/js/mongoose-encryption)
+[![npm version](https://img.shields.io/npm/v/mongoose-encryption.svg)](https://www.npmjs.com/package/mongoose-encryption)
 [![CI](https://github.com/joegoldbeck/mongoose-encryption/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/joegoldbeck/mongoose-encryption/actions/workflows/ci.yml)
 [![GitHub license](https://img.shields.io/github/license/joegoldbeck/mongoose-encryption.svg)](https://github.com/joegoldbeck/mongoose-encryption/blob/master/LICENSE)
 
@@ -32,7 +32,13 @@ Read the [Security Notes](#security-notes) below
 
 Supports Mongoose 5 through 9 on Node 22 and later. CI tests every Mongoose major from 5 to 9 on Node 22, 24 and 26.
 
-If you are starting a new project, also consider MongoDB's built-in [client-side field level encryption](https://mongoosejs.com/docs/field-level-encryption.html), which Mongoose supports natively from 8.15. It needs a key vault and KMS setup, but it supports queries on encrypted fields.
+### Should You Use This?
+
+MongoDB has its own encryption: [CSFLE and Queryable Encryption](https://www.mongodb.com/docs/manual/core/queryable-encryption/), which Mongoose supports natively from 8.15 ([docs](https://mongoosejs.com/docs/field-level-encryption.html)). Prefer it if you are on MongoDB Atlas or Enterprise, need to query encrypted fields, or want keys in a KMS. It needs a replica set, a key vault and a KMS.
+
+Use mongoose-encryption if you run MongoDB Community or a standalone server, or want a single secret and no extra infrastructure. It is in maintenance mode: it is kept working with new Node and Mongoose releases and gets bug fixes, but no new features are planned.
+
+This library does not currently provide a paved migration path to native encryption.
 
 
 ## Usage
@@ -336,7 +342,7 @@ Disadvantages:
 
 - Always store your keys and secrets outside of version control and separate from your database. An environment variable on your application server works well for this.
 - Additionally, store your encryption key offline somewhere safe. If you lose it, there is no way to retrieve your encrypted data.
-- Encrypting passwords is no substitute for appropriately hashing them. [bcrypt](https://github.com/ncb000gt/node.bcrypt.js) is one great option. Here's one [nice implementation](http://blog.mongodb.org/post/32866457221/password-authentication-with-mongoose-part-1). Once you've already hashed the password, you may as well encrypt it too. Defense in depth, as they say. Just add the mongoose-encryption plugin to the schema after any hashing middleware.
+- Encrypting passwords is no substitute for appropriately hashing them. [bcrypt](https://github.com/ncb000gt/node.bcrypt.js) is one great option. Once you've already hashed the password, you may as well encrypt it too. Defense in depth, as they say. Just add the mongoose-encryption plugin to the schema after any hashing middleware.
 - If an attacker gains access to your application server, they likely have access to both the database and the key. At that point, neither encryption nor authentication do you any good.
 
 
@@ -358,7 +364,7 @@ Huge thanks goes out to [Cinch Financial](https://www.cinchfinancial.com) for su
 
 The MIT License (MIT)
 
-Copyright (c) 2016-2022 Joseph Goldbeck
+Copyright (c) 2016-2026 Joseph Goldbeck
 
 Copyright (c) 2014-2015 Joseph Goldbeck and Connect Financial, LLC
 
