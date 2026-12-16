@@ -1,7 +1,7 @@
 mongoose-encryption
 ==================
 
-[![npm version](https://badge.fury.io/js/mongoose-encryption.svg)](https://badge.fury.io/js/mongoose-encryption)
+[![npm version](https://img.shields.io/npm/v/mongoose-encryption.svg)](https://www.npmjs.com/package/mongoose-encryption)
 [![CI](https://github.com/joegoldbeck/mongoose-encryption/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/joegoldbeck/mongoose-encryption/actions/workflows/ci.yml)
 [![GitHub license](https://img.shields.io/github/license/joegoldbeck/mongoose-encryption.svg)](https://github.com/joegoldbeck/mongoose-encryption/blob/master/LICENSE)
 
@@ -342,7 +342,7 @@ Disadvantages:
 
 - Always store your keys and secrets outside of version control and separate from your database. An environment variable on your application server works well for this.
 - Additionally, store your encryption key offline somewhere safe. If you lose it, there is no way to retrieve your encrypted data.
-- Encrypting passwords is no substitute for appropriately hashing them. [bcrypt](https://github.com/ncb000gt/node.bcrypt.js) is one great option. Here's one [nice implementation](http://blog.mongodb.org/post/32866457221/password-authentication-with-mongoose-part-1). Once you've already hashed the password, you may as well encrypt it too. Defense in depth, as they say. Just add the mongoose-encryption plugin to the schema after any hashing middleware.
+- Encrypting passwords is no substitute for appropriately hashing them. [bcrypt](https://github.com/ncb000gt/node.bcrypt.js) is one great option. Once you've already hashed the password, you may as well encrypt it too. Defense in depth, as they say. Just add the mongoose-encryption plugin to the schema after any hashing middleware.
 - If an attacker gains access to your application server, they likely have access to both the database and the key. At that point, neither encryption nor authentication do you any good.
 
 
@@ -364,7 +364,7 @@ Huge thanks goes out to [Cinch Financial](https://www.cinchfinancial.com) for su
 
 The MIT License (MIT)
 
-Copyright (c) 2016-2022 Joseph Goldbeck
+Copyright (c) 2016-2026 Joseph Goldbeck
 
 Copyright (c) 2014-2015 Joseph Goldbeck and Connect Financial, LLC
 
