@@ -58,5 +58,11 @@
     "test": "mocha ./test --extension coffee --require coffeescript/register --timeout 3000 --exit",
     "test:promise-api": "mocha test/promise-api.test.mjs --exit",
     "build-ts": "tsc"
+  },
+  "overrides": {
+    "mocha": {
+      "glob": "^14.0.6",
+      "minimatch": "^11.0.8"
+    }
   }
 }
