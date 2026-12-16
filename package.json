@@ -1,7 +1,7 @@
 {
   "name": "mongoose-encryption",
   "description": "Simple encryption and authentication plugin for Mongoose",
-  "version": "2.3.0",
+  "version": "3.0.0",
   "author": {
     "name": "Joe Goldbeck"
   },
@@ -41,13 +41,13 @@
     "underscore": "^1.13.8"
   },
   "peerDependencies": {
-    "mongoose": ">=5.0.0"
+    "mongoose": ">=7.0.0"
   },
   "devDependencies": {
     "chai": "^1.10.0",
     "coffeescript": "^2.7.0",
     "mocha": "^12.0.3",
-    "mongoose": ">=5.0.0",
+    "mongoose": ">=7.0.0",
     "sinon": "^21.0.0",
     "typescript": "^4.1.2"
   },

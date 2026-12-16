@@ -39,7 +39,7 @@ This library does not currently provide a paved migration path to native encrypt
 
 `npm install mongoose-encryption`
 
-Supports Mongoose 5 through 9 on Node 22 and later. CI tests every Mongoose major from 5 to 9 on Node 22, 24 and 26.
+Supports Mongoose 7 through 9 on Node 22 and later. CI tests every Mongoose major from 7 to 9 on Node 22, 24 and 26. For Mongoose 5 or 6, use mongoose-encryption 2.x.
 
 
 ## Usage
