@@ -1,7 +1,7 @@
 # Release Notes
 
 ## v3.0.0
-Unreleased
+2026-12-16
 
 Breaking changes. Upgrade to 2.3.0 first and fix any warnings it logs; then 3.0.0 behaves the same for your data.
 - Require Mongoose 7 or later. Use mongoose-encryption 2.x with Mongoose 5 or 6. Documents written on Mongoose 5 or 6 by any earlier version are read without changes
