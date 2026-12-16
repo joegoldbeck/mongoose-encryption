@@ -492,3 +492,56 @@ describe 'documented field list behaviour (#98, #115)', ->
     assert.notProperty raw, 'extra'
     found = await Model.findById doc._id
     assert.equal found.get('extra'), 'e'
+
+describe 'saving a document loaded without _ct', ->
+  collection = 'partial_load_leak'
+  schemaDef = { name: String, ssn: String, nest: { a: String, b: String } }
+  beforeEach -> @warn = sinon.stub console, 'warn'
+  afterEach ->
+    @warn.restore()
+    mongoose.connection.collection(collection).deleteMany({})
+
+  it 'warns about a change to an encrypted field, which is stored in cleartext', ->
+    Model = makeModel collection, schemaDef, encryptedFields: ['ssn', 'nest.a']
+    doc = await Model.create name: 'n', ssn: '111', nest: { a: 'A', b: 'B' }
+    partial = await Model.findById(doc._id).select('name')
+    partial.ssn = '222'
+    await partial.save()
+    assert.isTrue @warn.calledOnce
+    assert.include @warn.firstCall.args[0], 'ssn'
+    assert.include @warn.firstCall.args[0], 'CLEARTEXT'
+
+  it 'warns when the parent of an encrypted field is replaced', ->
+    Model = makeModel collection, schemaDef, encryptedFields: ['ssn', 'nest.a']
+    doc = await Model.create name: 'n', ssn: '111', nest: { a: 'A', b: 'B' }
+    partial = await Model.findById(doc._id).select('name nest')
+    partial.nest = { a: 'X', b: 'Y' }
+    await partial.save()
+    assert.isTrue @warn.calledOnce
+    assert.include @warn.firstCall.args[0], 'nest'
+
+  it 'does not warn about a change to an unencrypted field, and keeps the encrypted ones', ->
+    Model = makeModel collection, schemaDef, encryptedFields: ['ssn', 'nest.a']
+    doc = await Model.create name: 'n', ssn: '111', nest: { a: 'A', b: 'B' }
+    partial = await Model.findById(doc._id).select('name nest.b')
+    partial.name = 'm'
+    partial.nest.b = 'C'
+    await partial.save()
+    assert.isFalse @warn.called
+    found = await Model.findById doc._id
+    assert.equal found.name, 'm'
+    assert.equal found.nest.b, 'C'
+    assert.equal found.ssn, '111'
+    assert.equal found.nest.a, 'A'
+
+  it 'does not warn when _ct and _ac are selected, and encrypts the change', ->
+    Model = makeModel collection, schemaDef, encryptedFields: ['ssn']
+    doc = await Model.create name: 'n', ssn: '111'
+    partial = await Model.findById(doc._id).select('name _ct _ac')
+    partial.ssn = '222'
+    await partial.save()
+    assert.isFalse @warn.called
+    raw = await rawFind Model, doc._id
+    assert.notProperty raw, 'ssn'
+    found = await Model.findById doc._id
+    assert.equal found.ssn, '222'
