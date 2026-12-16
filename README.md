@@ -38,7 +38,7 @@ MongoDB has its own encryption: [CSFLE and Queryable Encryption](https://www.mon
 
 Use mongoose-encryption if you run MongoDB Community or a standalone server, or want a single secret and no extra infrastructure. It is in maintenance mode: it is kept working with new Node and Mongoose releases and gets bug fixes, but no new features are planned.
 
-This library does not provide a migration to native encryption. Moving existing data is a migration you plan for your own setup: back up first and try it on a copy.
+This library does not currently provide a paved migration path to native encryption.
 
 
 ## Usage
