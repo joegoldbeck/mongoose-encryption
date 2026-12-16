@@ -38,6 +38,8 @@ MongoDB has its own encryption: [CSFLE and Queryable Encryption](https://www.mon
 
 Use mongoose-encryption if you run MongoDB Community or a standalone server, or want a single secret and no extra infrastructure. It is in maintenance mode: it is kept working with new Node and Mongoose releases and gets bug fixes, but no new features are planned.
 
+This library does not provide a migration to native encryption. Moving existing data is a migration you plan for your own setup: back up first and try it on a copy.
+
 
 ## Usage
 Generate and store keys separately. They should probably live in environment variables, but be sure not to lose them. You can either use a single `secret` string of any length; or a pair of base64 strings (a 32-byte `encryptionKey` and a 64-byte `signingKey`).
@@ -261,22 +263,6 @@ await joe.authenticate(); // rejects if authentication fails
 
 There are also `decryptSync` and `authenticateSync` functions, which execute synchronously and throw if an error is hit.
 
-
-## Moving to MongoDB's Native Encryption
-
-Copy each collection rather than decrypting it in place, so the data is never stored in cleartext. Back up first, and try it on a copy of your data.
-
-1. Set up native encryption and a copy of your schema without this plugin, as in the [Mongoose docs](https://mongoosejs.com/docs/field-level-encryption.html).
-2. Read every document through a model with this plugin, which decrypts it, and save it through a model on a connection with native encryption, into a new collection:
-   ```
-   for await (const doc of LegacyUser.find()) {
-     const data = doc.toObject();
-     delete data._ct;
-     delete data._ac;
-     await NativeUser.create(data); // NativeUser writes to the new collection
-   }
-   ```
-3. Check the new collection, then switch your application to it.
 
 ## Getting Started with an Existing Collection
 If you are using mongoose-encryption on an empty collection, you can immediately begin to use it as above. To use it on an existing collection, you'll need to either run a migration or use less secure options.
