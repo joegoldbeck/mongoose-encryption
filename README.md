@@ -42,7 +42,7 @@ A great way to securely generate this pair of keys is `openssl rand -base64 32; 
 
 ### Basic
 
-By default, all fields are encrypted except for `_id`, `__v`, and fields with indexes
+By default, all fields are encrypted except for `_id`, `__v`, and fields with indexes (including `unique`)
 
 ```
 var mongoose = require('mongoose');
@@ -103,7 +103,7 @@ Note that the most secure choice is to include all non-encrypted fields for auth
 
 
 ### Nested Fields
-Nested fields can be addressed in options using dot notation. For example, `encryptedFields: ['nest.secretBird']`
+Nested fields can be addressed in options using dot notation. For example, `encryptedFields: ['nest.secretBird']`. Dot notation doesn't reach into arrays, so to encrypt fields of array elements, encrypt the whole array or add the plugin to the subdocument schema.
 
 
 ### Renaming an Encrypted Collection
@@ -188,7 +188,13 @@ userSchema.plugin(encrypt, { secret: secret });
 
 
 ### Changing Options
-For the most part, you can seemlessly update the plugin options. This won't immediately change what is stored in the database, but it will change how documents are saved moving forwards.
+You can change `encryptedFields` or `excludeFromEncryption` at any time, but upgrade to the latest version of mongoose-encryption first. Existing documents pick up the change the next time they are saved. To apply it to all of them at once, load and save each one:
+```
+for await (const doc of User.find()) {
+  await doc.save();
+}
+```
+To decrypt a collection, set `encryptedFields: []` and re-save every document the same way.
 
 However, you cannot change the following options once you've started using them for a collection:
 - `secret`
@@ -347,8 +353,6 @@ See [SECURITY.md](./SECURITY.md)
 ## Acknowledgements
 
 Huge thanks goes out to [Cinch Financial](https://www.cinchfinancial.com) for supporting this plugin through version 1.0, as well as [@stash](https://github.com/stash) for pointing out the limitations of earlier versions which lacked authentication and providing invaluable guidance and review on version 0.12.0.
-
-Feel like contributing with different kinds of bits? Eth: 0xb53b70d5BE66a03E85F6502d1D060871a79a47f7
 
 ## License
 

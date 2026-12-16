@@ -5,6 +5,9 @@ on:
     branches: [master, 'claude/**']
   pull_request:
   workflow_dispatch:
+  schedule:
+    # weekly, so a new Mongoose or MongoDB release that breaks the plugin shows up before users hit it
+    - cron: '17 6 * * 1'
 
 permissions:
   contents: read
@@ -47,10 +50,78 @@ jobs:
           node-version: ${{ matrix.node }}
           cache: npm
       - run: npm ci
-      - name: Install Mongoose ${{ matrix.mongoose }}
-        run: npm install --no-save mongoose@${{ matrix.mongoose }}
+      - name: Install Mongoose ${{ matrix.mongoose }}, and 2.2.0 for the upgrade and downgrade round trips
+        run: npm install --no-save mongoose@${{ matrix.mongoose }} old-encryption@npm:mongoose-encryption@2.2.0
       - name: Show installed Mongoose version
         run: node -p "require('mongoose/package.json').version"
       - run: npm test
+      - name: Check the upgrade and downgrade round trips ran
+        run: npm test -- --grep 'round trips with mongoose-encryption 2.2.0' | tee round-trips.log && grep -q '2 passing' round-trips.log
       - name: Promise API tests
         run: npm run test:promise-api
+
+  compat-2-1:
+    # round trips with 2.1.2, which only supports the callback API of Mongoose 5 and 6
+    name: Round trips with 2.1.2 / Mongoose ${{ matrix.mongoose }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - mongoose: 5
+            mongodb: '5.0'
+          - mongoose: 6
+            mongodb: '6.0'
+    services:
+      mongodb:
+        image: mongo:${{ matrix.mongodb }}
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongo --quiet --eval 'db.runCommand({ ping: 1 })' || mongosh --quiet --eval 'db.runCommand({ ping: 1 })'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm install --no-save mongoose@${{ matrix.mongoose }} old-encryption@npm:mongoose-encryption@2.1.2
+      - run: npm test -- --grep 'round trips with mongoose-encryption 2.1.2' | tee round-trips.log && grep -q '2 passing' round-trips.log
+
+  config-changes:
+    # a longer run of the randomized check that changing the encryption options never loses data
+    name: Option changes (long run) / Mongoose ${{ matrix.mongoose }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - mongoose: 5
+            mongodb: '5.0'
+          - mongoose: 9
+            mongodb: '8.0'
+    services:
+      mongodb:
+        image: mongo:${{ matrix.mongodb }}
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongo --quiet --eval 'db.runCommand({ ping: 1 })' || mongosh --quiet --eval 'db.runCommand({ ping: 1 })'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm install --no-save mongoose@${{ matrix.mongoose }}
+      - run: npm test -- --grep 'never loses data'
+        env:
+          CONFIG_CHANGES_SEEDS: 300

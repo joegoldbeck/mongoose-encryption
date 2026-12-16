@@ -1,0 +1,303 @@
+{
+  "mongooseEncryption": "2.2.0",
+  "mongoose": "5.13.23",
+  "models": {
+    "All": {
+      "raw": [
+        {
+          "_ac": {
+            "$binary": "YVzHe7LFw3zGdTns21WcRZhVGY/2q8gL5u4COMaYor5iWyJfaWQiLCJfY3QiXQ=="
+          },
+          "_ct": {
+            "$binary": "YeBeOo0XiDcT8dau1VmUH3/1MGpSrFsn6h4b0b/cNVctaeHrxY4Rf5CHUN6l48HgY8vQs0Zg25RTDZO4EZyd3wMPkeGsL6U+ntB6qpqUVx8/Z7KZiNrcAaTfYTQ4lG6vbDvLzKglcXs/N2KHrgpq3ViKAw5w3agn8Yyn7C1sE6KjeIlL87C1rv4OIgXb/mEfAtZlk/2MJjCSeIxAbMEmyyL9uKBlM/cwsyWI8BK3EXPSFhHHgdS6BRt5lKSv1mqEsORmQUIx1WYArKdevXZlYKG4P8A9WLQxmKf/WrlzV2HvtMxuJ2qwPVhBoubxwigveP3GuBs36+f50/42N+wfv0gFgo+jZ6mgwI0af536dYAZJyvZsJRy6EvFWzeHZNmZAjl5Df3IfUPXLTQUThLyG66M9FiftnF90ZqrrsX7kpIQ"
+          },
+          "_id": {
+            "$oid": "5f0000000000000000000001"
+          },
+          "idx": "indexed"
+        },
+        {
+          "_ac": {
+            "$binary": "YdpffG9MjQEYUuTmGu1upQ+ANLajdD7KyhgMbz0cW/XkWyJfaWQiLCJfY3QiXQ=="
+          },
+          "_ct": {
+            "$binary": "Ybpd73wE6SUzJw6tqoyowdoLe7q6WHKM0Tl280HvTaG6vaXNJU/WkfNTHkDKKI816g=="
+          },
+          "_id": {
+            "$oid": "5f0000000000000000000002"
+          }
+        },
+        {
+          "_ac": {
+            "$binary": "Yc0NJnipw5G/JMdN4XuBZaYulUDrzZhXOLUuZUnrwECbWyJfaWQiLCJfY3QiXQ=="
+          },
+          "_ct": {
+            "$binary": "YSAAnQqZX0ehHvYfamSGZtPx53eYI6s7Xts7//QIwkolulyjJFLcXYF0ChVfjYsUQN0zNbieEut1DF5SSmXL0DI="
+          },
+          "_id": {
+            "$oid": "5f0000000000000000000003"
+          }
+        },
+        {
+          "_ac": {
+            "$binary": "YQjXZu5bgHWwbigNhpENcpJL/KhECNjSJSst+KhtgA0bWyJfaWQiLCJfY3QiXQ=="
+          },
+          "_ct": {
+            "$binary": "YecDHIUkNj6h0vq9Gtx26VLhb8W08s8Re3zd2hdRuCBqMg9YyL40iihqCp7XGO1VPn/gzaxKiCByljTtPxuvFniaQN8qa9tVlkiNoulkaGyHZAKAnIv1UuanIplukBvlaKjaNz8yFNMUw0HtXXyyKrE="
+          },
+          "_id": {
+            "$oid": "5f0000000000000000000004"
+          }
+        }
+      ],
+      "view": [
+        {
+          "_id": {
+            "$oid": "5f0000000000000000000001"
+          },
+          "arr": [
+            "a",
+            "b"
+          ],
+          "bool": true,
+          "buf": {
+            "$binary": "YmluYXJ5IGRhdGE="
+          },
+          "date": {
+            "$date": "2024-02-29T12:34:56.789Z"
+          },
+          "deep": {
+            "x": {
+              "y": 3
+            }
+          },
+          "idx": "indexed",
+          "mix": {
+            "any": [
+              "thing",
+              1,
+              {
+                "deep": true
+              }
+            ]
+          },
+          "nest": {
+            "a": "A",
+            "b": 2
+          },
+          "nul": null,
+          "num": 42.5,
+          "oid": {
+            "$oid": "5f00000000000000000000aa"
+          },
+          "text": "hello"
+        },
+        {
+          "_id": {
+            "$oid": "5f0000000000000000000002"
+          },
+          "arr": [],
+          "text": "only text"
+        },
+        {
+          "_id": {
+            "$oid": "5f0000000000000000000003"
+          },
+          "arr": [],
+          "bool": false,
+          "num": 0,
+          "text": ""
+        },
+        {
+          "_id": {
+            "$oid": "5f0000000000000000000004"
+          },
+          "arr": [],
+          "nest": {
+            "a": "only a"
+          },
+          "text": "unicode ✓ 日本語 \"quotes\" \\ backslash"
+        }
+      ]
+    },
+    "Partial": {
+      "raw": [
+        {
+          "_ac": {
+            "$binary": "Yao8H8UZQiuJ3EG+6gE65JTm1/YHWfSwU5CHEZff4Uf0WyJwbGFpbiIsIl9pZCIsIl9jdCJd"
+          },
+          "_ct": {
+            "$binary": "YXaJK9BdsHB0Z+8UQLkn8nobNo5vWqmUEZGn7Cyom9H1TdEXj1XblgZEL+DG03J4MTszh87qHB4eaU3CE6c8ir/WS6LiAf8UA5DEud2xdPwP"
+          },
+          "_id": {
+            "$oid": "5f0000000000000000000011"
+          },
+          "nest": {
+            "b": "B"
+          },
+          "plain": "p"
+        },
+        {
+          "_ac": {
+            "$binary": "YX/DofOINFfk9TG5k5FESFlRLysCsZL6Hf1jgD4yCndlWyJwbGFpbiIsIl9pZCIsIl9jdCJd"
+          },
+          "_ct": {
+            "$binary": "YSVljWd1pYNNcwfeACc94VuEt3L5t35rgvwHycUG8l5u"
+          },
+          "_id": {
+            "$oid": "5f0000000000000000000012"
+          },
+          "plain": "just plain"
+        }
+      ],
+      "view": [
+        {
+          "_id": {
+            "$oid": "5f0000000000000000000011"
+          },
+          "nest": {
+            "a": "A",
+            "b": "B"
+          },
+          "plain": "p",
+          "secretText": "s",
+          "tags": [
+            "x",
+            "y"
+          ]
+        },
+        {
+          "_id": {
+            "$oid": "5f0000000000000000000012"
+          },
+          "plain": "just plain",
+          "tags": []
+        }
+      ]
+    },
+    "Parent": {
+      "raw": [
+        {
+          "_id": {
+            "$oid": "5f0000000000000000000021"
+          },
+          "children": [
+            {
+              "_ct": {
+                "$binary": "Ye87D93oJyDF/LvxIikdyGNKqeGoARKq136CjbTFlZ4NOqrcZ/l9gz8XNJ4s0igIKg=="
+              },
+              "_id": {
+                "$oid": "5f0000000000000000000022"
+              },
+              "label": "one"
+            },
+            {
+              "_ct": {
+                "$binary": "YScLieek5PHmsMgco+saVnaLe9I2ks4I1w23Kfba0t4EM82UIKbC3AuH7BKltli5Ww=="
+              },
+              "_id": {
+                "$oid": "5f0000000000000000000023"
+              },
+              "label": "two"
+            }
+          ],
+          "name": "parent",
+          "only": {
+            "_ct": {
+              "$binary": "YUSHhGxURLBfEfYsVCF9SXP3m+p8ocA6cEsu731b414WL5dUD6AJ+KiBalh3n1jFKA=="
+            },
+            "_id": {
+              "$oid": "5f0000000000000000000024"
+            },
+            "label": "solo"
+          }
+        },
+        {
+          "_id": {
+            "$oid": "5f0000000000000000000025"
+          },
+          "children": [],
+          "name": "no children"
+        }
+      ],
+      "view": [
+        {
+          "_id": {
+            "$oid": "5f0000000000000000000021"
+          },
+          "children": [
+            {
+              "_id": {
+                "$oid": "5f0000000000000000000022"
+              },
+              "label": "one",
+              "secretText": "c1"
+            },
+            {
+              "_id": {
+                "$oid": "5f0000000000000000000023"
+              },
+              "label": "two",
+              "secretText": "c2"
+            }
+          ],
+          "name": "parent",
+          "only": {
+            "_id": {
+              "$oid": "5f0000000000000000000024"
+            },
+            "label": "solo",
+            "secretText": "single"
+          }
+        },
+        {
+          "_id": {
+            "$oid": "5f0000000000000000000025"
+          },
+          "children": [],
+          "name": "no children"
+        }
+      ]
+    },
+    "List": {
+      "raw": [
+        {
+          "_ac": {
+            "$binary": "YfCUf95LZjpZbHlHuZ5Y2QyAYCr6CKvX/QZNrY3zQ1jpWyJfaWQiLCJfY3QiXQ=="
+          },
+          "_ct": {
+            "$binary": "Yamkk9lEcc3n0qspKxsw3L1D9fWM4WBqKiIgCj6c4c5Irz3AUCYF60PRBYqao1hDB8S+ScMcMCI2fjJiOALvp05ZWo8J1K+iEu/QF97pvWjAoxHnJeGMO0/uAysYjKeDXAsWJLsuOqy+/CraTPbkgDlHrZfum7SaoNff8XLBXJgu7ut+x/lVgSz7W8nkGfSMuQ=="
+          },
+          "_id": {
+            "$oid": "5f0000000000000000000031"
+          },
+          "name": "list"
+        }
+      ],
+      "view": [
+        {
+          "_id": {
+            "$oid": "5f0000000000000000000031"
+          },
+          "items": [
+            {
+              "_id": {
+                "$oid": "5f0000000000000000000032"
+              },
+              "n": 1,
+              "text": "i1"
+            },
+            {
+              "_id": {
+                "$oid": "5f0000000000000000000033"
+              },
+              "n": 2,
+              "text": "i2"
+            }
+          ],
+          "name": "list"
+        }
+      ]
+    }
+  }
+}
